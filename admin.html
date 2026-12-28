@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11120f">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Portfolio admin — Henry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <script src="site-content.js"></script>
+  <script type="module" src="admin.js"></script>
+</head>
+<body>
+  <header class="admin-header">
+    <a class="brand" href="index.html">henry<span>.</span><small> / ADMIN</small></a>
+    <div class="header-actions">
+      <a class="preview-link" href="index.html" target="_blank" rel="noreferrer">View live site <span aria-hidden="true">↗</span></a>
+      <span class="save-status" id="global-status" role="status" aria-live="polite">Changes sync with Neon</span>
+      <button class="logout-button" id="logout-button" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <main class="admin-layout">
+    <aside class="sidebar">
+      <div class="sidebar-intro"><span class="eyebrow">Portfolio manager</span><h1>Make it yours<span>.</span></h1><p>Keep your work and story up to date.</p></div>
+      <nav class="admin-nav" aria-label="Admin sections">
+        <button type="button" class="nav-item is-active" data-panel="projects"><span>01</span> Projects</button>
+        <button type="button" class="nav-item" data-panel="profile"><span>02</span> Site &amp; hero</button>
+        <button type="button" class="nav-item" data-panel="about"><span>03</span> About</button>
+        <button type="button" class="nav-item" data-panel="services"><span>04</span> Services</button>
+        <button type="button" class="nav-item" data-panel="approach"><span>05</span> Process</button>
+        <button type="button" class="nav-item" data-panel="contact"><span>06</span> Contact &amp; footer</button>
+        <button type="button" class="nav-item" data-panel="backup"><span>07</span> Backup &amp; reset</button>
+      </nav>
+      <div class="storage-note"><span class="storage-dot"></span><p>Shared through Neon Storage. Firebase handles administrator sign-in.</p></div>
+    </aside>
+
+    <section class="editor" aria-live="polite">
+      <div class="editor-heading">
+        <div><p class="eyebrow" id="panel-eyebrow">YOUR PORTFOLIO</p><h2 id="panel-title">Projects</h2></div>
+        <a class="text-link" href="index.html" target="_blank" rel="noreferrer">Open portfolio <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="security-notice"><strong>Firebase sign-in with Neon storage</strong><span>Firebase verifies administrator identity; portfolio content and project images are stored in Neon.</span></div>
+      <div id="panel-content"></div>
+    </section>
+  </main>
+</body>
+</html>

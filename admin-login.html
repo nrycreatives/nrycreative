@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11120f">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin sign in — Henry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <script type="module" src="login.js"></script>
+</head>
+<body class="login-page">
+  <header class="login-header">
+    <a class="brand" href="index.html">henry<span>.</span></a>
+    <a class="preview-link" href="index.html">Back to portfolio <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="login-main">
+    <section class="login-card" aria-labelledby="login-title">
+      <p class="eyebrow">PORTFOLIO MANAGER</p>
+      <h1 id="login-title">Welcome back<span>.</span></h1>
+      <p class="login-intro">Sign in to manage your portfolio content.</p>
+      <form id="login-form">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <p class="login-error" id="login-error" role="alert" hidden></p>
+        <button class="button login-button" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="login-security"><strong>Firebase Authentication.</strong> Use the admin email and password created in the Firebase Console. Admin access is also restricted by the project's Firebase security rules.</p>
+    </section>
+  </main>
+  <footer class="login-footer"><span>© <span id="current-year"></span> Henry</span><a href="index.html">Return to portfolio</a></footer>
+</body>
+</html>
