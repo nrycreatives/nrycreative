@@ -23,7 +23,7 @@ const globalStatus = document.querySelector("#global-status");
 const navItems = document.querySelectorAll(".nav-item");
 const panelNames = {
   projects: ["YOUR WORK", "Projects"],
-  profile: ["THE FIRST IMPRESSION", "Site & hero"],
+  profile: ["YOUR PROFILE", "Profile photo & bio"],
   about: ["YOUR STORY", "About"],
   services: ["WHAT YOU OFFER", "Services"],
   approach: ["HOW YOU WORK", "Process"],
@@ -905,6 +905,8 @@ panelContent.addEventListener("drop", async (event) => {
 navItems.forEach((item) => {
   item.addEventListener("click", () => renderPanel(item.dataset.panel));
 });
+
+document.querySelector("[data-open-profile]").addEventListener("click", () => renderPanel("profile"));
 
 window.addEventListener("storage", (event) => {
   if (event.key !== "henry-portfolio-content-v1") return;

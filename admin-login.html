@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#11120f">
   <meta name="robots" content="noindex, nofollow">
   <title>Admin sign in — Henry</title>
+  <script src="theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +16,12 @@
 <body class="login-page">
   <header class="login-header">
     <a class="brand" href="index.html">henry<span>.</span></a>
-    <a class="preview-link" href="index.html">Back to portfolio <span aria-hidden="true">↗</span></a>
+    <div class="login-header-actions">
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
+        <span aria-hidden="true" data-theme-icon>☾</span><span data-theme-label>Dark mode</span>
+      </button>
+      <a class="preview-link" href="index.html">Back to portfolio <span aria-hidden="true">↗</span></a>
+    </div>
   </header>
   <main class="login-main">
     <section class="login-card" aria-labelledby="login-title">
