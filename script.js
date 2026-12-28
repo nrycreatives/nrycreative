@@ -471,7 +471,7 @@ function renderProjects(data) {
   }
 
   projects.forEach((project, index) => {
-    const card = makeElement("article", `project-card${index % 3 === 0 ? " project-large" : ""}`);
+    const card = makeElement("article", "project-card");
     card.id = `project-${project.id}`;
     card.dataset.categories = categoriesFor(project).map((category) => category.toLowerCase()).join("|");
     card.dataset.year = project.year;
