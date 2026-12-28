@@ -139,6 +139,37 @@ function renderProjectComments(container, comments) {
   });
 }
 
+function makeProjectActionIcon(type) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const icon = document.createElementNS(namespace, "svg");
+  icon.setAttribute("class", `project-action-icon project-action-icon-${type}`);
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("focusable", "false");
+
+  if (type === "share") {
+    const connections = document.createElementNS(namespace, "path");
+    connections.setAttribute("d", "M6 12 18 5M6 12l12 7");
+    icon.append(connections);
+    [[6, 12], [18, 5], [18, 19]].forEach(([cx, cy]) => {
+      const point = document.createElementNS(namespace, "circle");
+      point.setAttribute("cx", String(cx));
+      point.setAttribute("cy", String(cy));
+      point.setAttribute("r", "3");
+      icon.append(point);
+    });
+  } else {
+    const shape = document.createElementNS(namespace, "path");
+    const path = type === "like"
+      ? "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"
+      : "M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z";
+    shape.setAttribute("d", path);
+    icon.append(shape);
+  }
+
+  return icon;
+}
+
 function createProjectInteractions(project, interactionsRequest, visitorId) {
   const section = makeElement("section", "project-community");
   section.setAttribute("aria-label", `${project.title} likes and comments`);
@@ -147,17 +178,14 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
   likeButton.type = "button";
   likeButton.disabled = true;
   likeButton.setAttribute("aria-pressed", "false");
-  const heart = makeElement("span", "project-like-heart", "♡");
-  heart.setAttribute("aria-hidden", "true");
-  const likeText = makeElement("span", "", "Like");
+  const heart = makeProjectActionIcon("like");
+  const likeText = makeElement("span", "visually-hidden", "Like");
   const likeCount = makeElement("span", "project-like-count", "—");
   likeButton.append(heart, likeText, likeCount);
 
   const shareButton = makeElement("button", "project-share-button");
   shareButton.type = "button";
-  const shareIcon = makeElement("span", "project-share-icon", "↗");
-  shareIcon.setAttribute("aria-hidden", "true");
-  shareButton.append(shareIcon, makeElement("span", "", "Share"));
+  shareButton.append(makeProjectActionIcon("share"), makeElement("span", "visually-hidden", "Share project"));
 
   const status = makeElement("p", "project-community-status");
   status.setAttribute("role", "status");
@@ -165,10 +193,14 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
   const commentsDetails = document.createElement("details");
   commentsDetails.className = "project-comments-details";
   const commentsSummary = document.createElement("summary");
-  commentsSummary.append(makeElement("span", "", "Comments"));
+  const commentsIcon = makeProjectActionIcon("comment");
+  const commentsText = makeElement("span", "visually-hidden", "Show comments");
   const commentCount = makeElement("span", "project-comments-count", "0");
-  commentsSummary.append(commentCount);
+  commentsSummary.append(commentsIcon, commentsText, commentCount);
   commentsDetails.append(commentsSummary);
+  commentsDetails.addEventListener("toggle", () => {
+    commentsText.textContent = commentsDetails.open ? "Hide comments" : "Show comments";
+  });
   const commentsList = makeElement("div", "project-comments-list");
   const form = makeElement("form", "project-comment-form");
   const nameLabel = makeElement("label", "", "Your name");
@@ -204,7 +236,6 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
       liked = projectStats.liked;
       likeButton.setAttribute("aria-pressed", String(liked));
       likeButton.classList.toggle("is-liked", liked);
-      heart.textContent = liked ? "♥" : "♡";
       likeText.textContent = liked ? "Liked" : "Like";
       likeCount.textContent = String(projectStats.likeCount);
       likeButton.disabled = false;
@@ -230,7 +261,6 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
       liked = result.liked;
       likeButton.setAttribute("aria-pressed", String(liked));
       likeButton.classList.toggle("is-liked", liked);
-      heart.textContent = liked ? "♥" : "♡";
       likeText.textContent = liked ? "Liked" : "Like";
       likeCount.textContent = String(result.likeCount);
     } catch (error) {

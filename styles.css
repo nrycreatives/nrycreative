@@ -140,9 +140,10 @@ h1, h2, h3, p { margin-top: 0; }
 .project-like-button:hover, .project-share-button:hover, .project-comments-details summary:hover, .project-like-button.is-liked { border-color: rgba(40,92,245,.35); background: rgba(40,92,245,.07); color: var(--accent); }
 .project-like-button:active, .project-share-button:active, .project-comments-details summary:active { transform: translateY(1px); }
 .project-like-button:disabled { opacity: .55; cursor: wait; }
-.project-like-heart { font-size: 14px; }
+.project-action-icon { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.project-like-button.is-liked .project-action-icon-like { fill: currentColor; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .project-like-count, .project-comments-count { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: 100px; background: var(--bg-soft); color: var(--text); font: 700 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
-.project-share-icon { font-size: 14px; line-height: 1; }
 .project-community-status { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 9px; }
 .project-community-status:empty { display: none; }
 .project-comments-details { position: relative; font-size: 11px; }
