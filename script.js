@@ -56,6 +56,16 @@ function setContent(data) {
     element.setAttribute("aria-label", getPath(data, element.dataset.ariaLabel));
   });
 
+  const profilePhoto = document.querySelector("#profile-photo");
+  const profilePhotoPlaceholder = document.querySelector("#profile-photo-placeholder");
+  const profilePhotoUrl = safeUrl(data.profile.photo);
+  profilePhoto.alt = `Portrait of ${data.profile.name}`;
+  profilePhoto.hidden = !profilePhotoUrl;
+  profilePhotoPlaceholder.hidden = Boolean(profilePhotoUrl);
+  profilePhotoPlaceholder.textContent = data.profile.name.trim().charAt(0).toUpperCase() || "H";
+  if (profilePhotoUrl) profilePhoto.src = profilePhotoUrl;
+  else profilePhoto.removeAttribute("src");
+
   document.title = `${data.profile.name} — Designer & Digital Creative`;
   document.querySelector('meta[name="description"]').content = data.profile.description;
   document.querySelector(".contact-email").href = `mailto:${data.profile.email}`;

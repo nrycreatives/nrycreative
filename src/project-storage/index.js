@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { attachDatabasePool } from "@neon/functions";
 import { Hono } from "hono";
@@ -195,6 +196,13 @@ app.put("/portfolio", async (context) => {
   if (!Array.isArray(projects)) {
     return context.json({ error: "Portfolio projects must be an array." }, 400);
   }
+  if (!content.profile || typeof content.profile !== "object" || Array.isArray(content.profile)) {
+    return context.json({ error: "Portfolio profile is missing or invalid." }, 400);
+  }
+  if (typeof content.profile.photo === "undefined") content.profile.photo = "";
+  if (typeof content.profile.photo !== "string") {
+    return context.json({ error: "Profile photo must be a URL or uploaded image." }, 400);
+  }
 
   for (const project of projects) {
     if (!/^data:image\/(?:jpeg|png|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(project.image || "")) {
@@ -218,6 +226,29 @@ app.put("/portfolio", async (context) => {
       CacheControl: "public, max-age=86400"
     }));
     project.image = `${process.env.AWS_ENDPOINT_URL_S3}/projectimages/${key}`;
+  }
+
+  if (content.profile.photo.startsWith("data:")) {
+    const match = content.profile.photo.match(/^data:(image\/(?:jpeg|png|webp|gif|avif));base64,([A-Za-z0-9+/]+={0,2})$/i);
+    if (!match) {
+      return context.json({ error: "Profile photo must be a valid JPEG, PNG, WEBP, GIF, or AVIF image." }, 400);
+    }
+    const contentType = match[1].toLowerCase();
+    const body = Buffer.from(match[2], "base64");
+    if (body.length > 5 * 1024 * 1024) {
+      return context.json({ error: "Profile photos must be 5 MB or smaller." }, 400);
+    }
+    const extension = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
+    const version = createHash("sha256").update(body).digest("hex");
+    const key = `profile/${version}.${extension}`;
+    await s3.send(new PutObjectCommand({
+      Bucket: "projectimages",
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      CacheControl: "public, max-age=31536000, immutable"
+    }));
+    content.profile.photo = `${process.env.AWS_ENDPOINT_URL_S3}/projectimages/${key}`;
   }
 
   await pool.query(
