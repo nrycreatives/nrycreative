@@ -35,6 +35,8 @@ let data;
 let activePanel = "projects";
 const pendingProjectImages = new WeakMap();
 const pendingProfileImages = new WeakMap();
+const maxImageBytes = 5 * 1024 * 1024;
+const targetImageBytes = 4.5 * 1024 * 1024;
 
 try {
   if (!(await hasAdminAccess(user))) {
@@ -64,6 +66,65 @@ function fileToDataUrl(file) {
     reader.onerror = () => reject(new Error("Could not read the selected image."));
     reader.readAsDataURL(file);
   });
+}
+
+async function compressImageForUpload(file) {
+  if (file.size <= maxImageBytes) return file;
+  if (file.type === "image/gif") {
+    throw new Error("GIFs larger than 5 MB can't be compressed without losing animation. Resize the GIF or choose a smaller file.");
+  }
+  if (typeof createImageBitmap !== "function") {
+    throw new Error("This browser can't automatically compress this image. Choose a smaller image up to 5 MB.");
+  }
+
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch (error) {
+    throw new Error(`This image couldn't be decoded for compression: ${error.message}`);
+  }
+
+  try {
+    const largestSide = Math.max(bitmap.width, bitmap.height);
+    if (!largestSide) throw new Error("This image has invalid dimensions.");
+
+    let scale = Math.min(1, 2560 / largestSide);
+    let quality = 0.88;
+    let compressedBlob;
+    const canvas = document.createElement("canvas");
+
+    for (let attempt = 0; attempt < 14; attempt += 1) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("This browser couldn't prepare the image for compression.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      compressedBlob = await new Promise((resolve) => {
+        canvas.toBlob(resolve, "image/webp", quality);
+      });
+      if (!compressedBlob) throw new Error("This browser couldn't compress the selected image.");
+      if (compressedBlob.type !== "image/webp") {
+        throw new Error("This browser can't create optimized WEBP images. Choose a smaller image up to 5 MB.");
+      }
+      if (compressedBlob.size <= targetImageBytes) return compressedBlob;
+
+      if (quality > 0.62) quality = Math.max(0.62, quality - 0.08);
+      else {
+        scale *= 0.82;
+        quality = 0.82;
+      }
+    }
+
+    if (compressedBlob.size <= maxImageBytes) return compressedBlob;
+    throw new Error("This image couldn't be compressed below the 5 MB upload limit. Choose a smaller image.");
+  } finally {
+    bitmap.close();
+  }
+}
+
+function formatImageSize(bytes) {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function setPath(target, path, value) {
@@ -361,7 +422,7 @@ function projectImageField(image) {
   input.dataset.projectImageFile = "true";
   dropzone.append(preview, prompt, input);
 
-  const note = make("small", "", "JPEG, PNG, WEBP, GIF, or AVIF · Up to 5 MB. Uploaded to Neon Object Storage when saved.");
+  const note = make("small", "", "JPEG, PNG, WEBP, GIF, or AVIF · 5 MB max. Oversized still images are optimized to WEBP; GIFs over 5 MB must be resized separately.");
   const clearButton = make("button", "button button-secondary project-image-clear", "Remove image");
   clearButton.type = "button";
   clearButton.dataset.clearProjectImage = "true";
@@ -401,7 +462,7 @@ function profileImageField(image) {
   input.dataset.profileImageFile = "true";
   dropzone.append(preview, prompt, input);
 
-  const note = make("small", "", "JPEG, PNG, WEBP, GIF, or AVIF · Up to 5 MB. Uploaded to Neon Object Storage when saved.");
+  const note = make("small", "", "JPEG, PNG, WEBP, GIF, or AVIF · 5 MB max. Oversized still images are optimized to WEBP; GIFs over 5 MB must be resized separately.");
   const clearButton = make("button", "button button-secondary profile-image-clear", "Remove photo");
   clearButton.type = "button";
   clearButton.dataset.clearProfileImage = "true";
@@ -430,11 +491,8 @@ function getProjectImageUrl(value) {
   }
 }
 
-function readProjectImage(file, form) {
-  const status = form.querySelector(".project-image-status");
-  const input = form.querySelector("[data-project-image-file]");
-  const preview = form.querySelector(".project-image-preview");
-  const clearButton = form.querySelector("[data-clear-project-image]");
+async function selectImageForUpload(file, form, options) {
+  const { status, input, preview, clearButton, pendingImages, uploadLabel } = options;
   const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
 
   if (!allowedTypes.includes(file.type)) {
@@ -443,55 +501,55 @@ function readProjectImage(file, form) {
     input.value = "";
     return;
   }
-  if (file.size > 5 * 1024 * 1024) {
-    status.textContent = "That image is too large. Choose an image up to 5 MB.";
-    setStatus(status.textContent, true);
-    input.value = "";
-    return;
-  }
 
-  if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
-  const objectUrl = URL.createObjectURL(file);
-  pendingProjectImages.set(form, file);
-  preview.dataset.objectUrl = objectUrl;
-  preview.src = objectUrl;
-  preview.hidden = false;
-  clearButton.hidden = false;
-  status.textContent = `${file.name} selected. Save the project to upload it to Neon.`;
-  setStatus("Image selected. Save the project to upload it.", false);
-  input.value = "";
+  input.disabled = true;
+  try {
+    if (file.size > maxImageBytes) status.textContent = "Optimizing image to fit the 5 MB upload limit…";
+    const uploadImage = await compressImageForUpload(file);
+    if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+    const objectUrl = URL.createObjectURL(uploadImage);
+    pendingImages.set(form, uploadImage);
+    preview.dataset.objectUrl = objectUrl;
+    preview.src = objectUrl;
+    preview.hidden = false;
+    clearButton.hidden = false;
+
+    if (uploadImage !== file) {
+      status.textContent = `${file.name} optimized from ${formatImageSize(file.size)} to ${formatImageSize(uploadImage.size)} WEBP. Save to upload.`;
+      setStatus(`Image optimized to ${formatImageSize(uploadImage.size)}. Save to upload it.`, false);
+    } else {
+      status.textContent = `${file.name} selected. Save to upload it.`;
+      setStatus(`${uploadLabel} selected. Save to upload it.`, false);
+    }
+  } catch (error) {
+    status.textContent = error.message;
+    setStatus(error.message, true);
+  } finally {
+    input.disabled = false;
+    input.value = "";
+  }
+}
+
+function readProjectImage(file, form) {
+  return selectImageForUpload(file, form, {
+    status: form.querySelector(".project-image-status"),
+    input: form.querySelector("[data-project-image-file]"),
+    preview: form.querySelector(".project-image-preview"),
+    clearButton: form.querySelector("[data-clear-project-image]"),
+    pendingImages: pendingProjectImages,
+    uploadLabel: "Image"
+  });
 }
 
 function readProfileImage(file, form) {
-  const status = form.querySelector(".profile-image-status");
-  const input = form.querySelector("[data-profile-image-file]");
-  const preview = form.querySelector(".profile-image-preview");
-  const clearButton = form.querySelector("[data-clear-profile-image]");
-  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
-
-  if (!allowedTypes.includes(file.type)) {
-    status.textContent = "Choose a JPEG, PNG, WEBP, GIF, or AVIF image.";
-    setStatus(status.textContent, true);
-    input.value = "";
-    return;
-  }
-  if (file.size > 5 * 1024 * 1024) {
-    status.textContent = "That image is too large. Choose an image up to 5 MB.";
-    setStatus(status.textContent, true);
-    input.value = "";
-    return;
-  }
-
-  if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
-  const objectUrl = URL.createObjectURL(file);
-  pendingProfileImages.set(form, file);
-  preview.dataset.objectUrl = objectUrl;
-  preview.src = objectUrl;
-  preview.hidden = false;
-  clearButton.hidden = false;
-  status.textContent = `${file.name} selected. Save changes to upload it to Neon.`;
-  setStatus("Photo selected. Save changes to upload it.", false);
-  input.value = "";
+  return selectImageForUpload(file, form, {
+    status: form.querySelector(".profile-image-status"),
+    input: form.querySelector("[data-profile-image-file]"),
+    preview: form.querySelector(".profile-image-preview"),
+    clearButton: form.querySelector("[data-clear-profile-image]"),
+    pendingImages: pendingProfileImages,
+    uploadLabel: "Photo"
+  });
 }
 
 function renderProjects() {
