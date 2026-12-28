@@ -153,9 +153,11 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
   const likeCount = makeElement("span", "project-like-count", "—");
   likeButton.append(heart, likeText, likeCount);
 
-  const shareButton = makeElement("button", "project-share-button", "Share");
+  const shareButton = makeElement("button", "project-share-button");
   shareButton.type = "button";
-  actions.append(likeButton, shareButton);
+  const shareIcon = makeElement("span", "project-share-icon", "↗");
+  shareIcon.setAttribute("aria-hidden", "true");
+  shareButton.append(shareIcon, makeElement("span", "", "Share"));
 
   const status = makeElement("p", "project-community-status");
   status.setAttribute("role", "status");
@@ -190,7 +192,8 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
   commentLabel.append(commentInput);
   form.append(nameLabel, commentLabel, submitButton);
   commentsDetails.append(commentsList, form);
-  section.append(actions, status, commentsDetails);
+  actions.append(likeButton, commentsDetails, shareButton);
+  section.append(actions, status);
 
   let liked = false;
   let comments = [];
