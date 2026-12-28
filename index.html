@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11120f">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="The portfolio of Henry — independent designer and digital creative building thoughtful brands and digital experiences.">
   <title>Henry — Designer &amp; Digital Creative</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,6 @@
   <header class="site-header" id="top">
     <nav class="nav container" aria-label="Main navigation">
       <a class="wordmark" href="#top" aria-label="Henry home"><span data-content="profile.name">henry</span><span class="wordmark-dot">.</span></a>
-      <a class="mobile-admin-link" href="admin-login.html">Admin</a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
         <span></span><span></span>
       </button>
@@ -27,8 +26,8 @@
         <a href="#work" data-content="profile.navWork">Work</a>
         <a href="#about" data-content="profile.navAbout">About</a>
         <a href="#services" data-content="profile.navServices">Services</a>
+        <a href="#approach">Process</a>
         <a href="#contact" data-content="profile.navContact">Contact</a>
-        <a href="admin-login.html">Admin login</a>
         <a class="nav-cta" href="#contact"><span data-content="profile.navCta">Let’s talk</span><span aria-hidden="true">↗</span></a>
       </div>
     </nav>
@@ -38,23 +37,11 @@
     <section class="hero container" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow"><span class="status-dot"></span> <span data-content="profile.availability">Available for select projects</span></p>
-        <h1 id="hero-title"><span data-content="profile.heroFirst">Good design</span><br><span data-content="profile.heroSecond">makes you</span> <span class="accent-text" data-content="profile.heroHighlight">feel</span><br><span data-content="profile.heroLast">something.</span></h1>
+        <h1 id="hero-title"><span data-content="profile.heroFirst">Good design</span> <span data-content="profile.heroSecond">makes you</span> <span class="accent-text" data-content="profile.heroHighlight">feel</span> <span data-content="profile.heroLast">something.</span></h1>
         <div class="hero-bottom">
           <p class="hero-intro" data-content="profile.heroIntro">I’m Henry, an independent designer and digital creative making thoughtful identities and digital experiences for people with ideas worth sharing.</p>
-          <a class="circle-link" href="#work" aria-label="Explore selected work" data-aria-label="profile.exploreWorkLabel"><span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <div class="hero-art" aria-label="Abstract green and cream composition">
-        <div class="art-orbit orbit-one"></div>
-        <div class="art-orbit orbit-two"></div>
-        <div class="art-disc"></div>
-        <div class="art-sun"></div>
-        <div class="art-grid"></div>
-        <span class="art-note note-top">DESIGN<br>WITH INTENT</span>
-        <span class="art-note note-bottom">INDEPENDENT<br>BY NATURE</span>
-        <span class="art-index">01 — 26</span>
-      </div>
-      <div class="hero-meta"><span data-content="profile.location">Based wherever the Wi-Fi is good</span><span><span data-content="profile.scrollPrompt">Scroll to explore</span> <span aria-hidden="true">↓</span></span></div>
     </section>
 
     <section class="work-section section-pad" id="work" aria-labelledby="work-title">
@@ -66,7 +53,21 @@
           </div>
           <p class="section-side-note" data-content="work.note">A mix of identity, digital, and the details in between.</p>
         </div>
-        <div class="work-filters" role="group" aria-label="Filter projects"></div>
+        <div class="project-toolbar">
+          <button class="filter-toggle" id="project-filter-toggle" type="button" aria-controls="project-filters" aria-expanded="true"><span aria-hidden="true">☷</span> Filters</button>
+          <label class="project-search" for="project-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="project-search" type="search" placeholder="Search projects…" autocomplete="off">
+          </label>
+          <label class="project-sort-label" for="project-sort">Sort
+            <select id="project-sort">
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="title">A–Z</option>
+            </select>
+          </label>
+        </div>
+        <div class="work-filters" id="project-filters" role="group" aria-label="Filter projects"></div>
         <div class="project-grid" aria-live="polite"></div>
         <p class="filter-empty" data-content="work.emptyLabel" hidden>No projects in this category just yet. Check back soon.</p>
       </div>
@@ -99,7 +100,7 @@
       </div>
     </section>
 
-    <section class="approach-section section-pad" aria-labelledby="approach-title">
+    <section class="approach-section section-pad" id="approach" aria-labelledby="approach-title">
       <div class="container approach-layout">
         <div><p class="eyebrow" data-content="approach.eyebrow">The way I work</p><h2 id="approach-title"><span data-content="approach.titleFirst">Good work</span><br><span class="accent-text" data-content="approach.titleSecond">is a team sport.</span></h2><p class="approach-intro" data-content="approach.intro">Small, focused teams make space for better questions, braver ideas, and work that feels like you.</p></div>
         <div class="approach-steps"></div>

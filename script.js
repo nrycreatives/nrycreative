@@ -7,11 +7,15 @@ const navLinks = document.querySelector(".nav-links");
 const projectGrid = document.querySelector(".project-grid");
 const filterContainer = document.querySelector(".work-filters");
 const emptyMessage = document.querySelector(".filter-empty");
+const projectSearch = document.querySelector("#project-search");
+const projectSort = document.querySelector("#project-sort");
+const filterToggle = document.querySelector("#project-filter-toggle");
 const neonProjectsUrl = "https://br-snowy-thunder-blz204d0-projects.compute.c-17.us-east-1.aws.neon.tech";
 const interactionVisitorKey = "henry-project-visitor-id";
 let revealObserver = null;
 let portfolioData = window.PortfolioContent.load();
 let interactionVisitorId;
+let activeProjectFilter = "all";
 
 function closeMenu() {
   if (!menuToggle || !navLinks) return;
@@ -144,7 +148,13 @@ function createProjectInteractions(project, card, interactionsRequest, visitorId
   const status = makeElement("p", "project-community-status");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
-  const commentsHeading = makeElement("h4", "project-comments-heading", "Comments");
+  const commentsDetails = document.createElement("details");
+  commentsDetails.className = "project-comments-details";
+  const commentsSummary = document.createElement("summary");
+  commentsSummary.append(makeElement("span", "", "Comments"));
+  const commentCount = makeElement("span", "project-comments-count", "0");
+  commentsSummary.append(commentCount);
+  commentsDetails.append(commentsSummary);
   const commentsList = makeElement("div", "project-comments-list");
   const form = makeElement("form", "project-comment-form");
   const nameLabel = makeElement("label", "", "Your name");
@@ -167,7 +177,8 @@ function createProjectInteractions(project, card, interactionsRequest, visitorId
   nameLabel.append(nameInput);
   commentLabel.append(commentInput);
   form.append(nameLabel, commentLabel, submitButton);
-  section.append(actions, status, commentsHeading, commentsList, form);
+  commentsDetails.append(commentsList, form);
+  section.append(actions, status, commentsDetails);
 
   let liked = false;
   let comments = [];
@@ -183,6 +194,7 @@ function createProjectInteractions(project, card, interactionsRequest, visitorId
       likeCount.textContent = String(projectStats.likeCount);
       likeButton.disabled = false;
       comments = projectStats.comments;
+      commentCount.textContent = String(comments.length);
       renderProjectComments(commentsList, comments);
     }).catch((error) => {
       console.error(`Could not load interactions for ${project.title}.`, error);
@@ -249,6 +261,8 @@ function createProjectInteractions(project, card, interactionsRequest, visitorId
         })
       });
       comments = [comment, ...comments].slice(0, 20);
+      commentCount.textContent = String(comments.length);
+      commentsDetails.open = true;
       renderProjectComments(commentsList, comments);
       commentInput.value = "";
       status.textContent = "Your comment has been posted.";
@@ -313,6 +327,7 @@ function safeProjectImage(value) {
 
 function renderFilters(projects) {
   if (!filterContainer) return;
+  activeProjectFilter = "all";
   const categories = [...new Set(projects.flatMap(categoriesFor))];
   filterContainer.replaceChildren();
 
@@ -338,16 +353,53 @@ function renderFilters(projects) {
         filterButton.classList.toggle("is-active", active);
         filterButton.setAttribute("aria-pressed", String(active));
       });
-
-      let visibleCount = 0;
-      projectGrid.querySelectorAll(".project-card").forEach((card) => {
-        const matches = button.dataset.filter === "all" ||
-          card.dataset.categories.split("|").includes(button.dataset.filter);
-        card.hidden = !matches;
-        if (matches) visibleCount += 1;
-      });
-      if (emptyMessage) emptyMessage.hidden = visibleCount > 0;
+      activeProjectFilter = button.dataset.filter;
+      updateProjectResults();
     });
+  });
+}
+
+function updateProjectResults() {
+  if (!projectGrid) return;
+  const cards = [...projectGrid.querySelectorAll(".project-card")];
+  const sortMode = projectSort ? projectSort.value : "newest";
+  cards.sort((a, b) => {
+    if (sortMode === "title") {
+      return a.dataset.title.localeCompare(b.dataset.title) ||
+        Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex);
+    }
+
+    const yearA = Number.parseInt(a.dataset.year, 10) || 0;
+    const yearB = Number.parseInt(b.dataset.year, 10) || 0;
+    const yearDelta = sortMode === "oldest" ? yearA - yearB : yearB - yearA;
+    if (yearDelta) return yearDelta;
+
+    const createdA = Date.parse(a.dataset.createdAt || "") || 0;
+    const createdB = Date.parse(b.dataset.createdAt || "") || 0;
+    const createdDelta = sortMode === "oldest" ? createdA - createdB : createdB - createdA;
+    return createdDelta || Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex);
+  });
+
+  const searchTerm = projectSearch ? projectSearch.value.trim().toLocaleLowerCase() : "";
+  let visibleCount = 0;
+  cards.forEach((card) => {
+    projectGrid.append(card);
+    const matchesCategory = activeProjectFilter === "all" ||
+      card.dataset.categories.split("|").includes(activeProjectFilter);
+    const matchesSearch = !searchTerm || card.dataset.search.includes(searchTerm);
+    card.hidden = !matchesCategory || !matchesSearch;
+    if (!card.hidden) visibleCount += 1;
+  });
+  if (emptyMessage) emptyMessage.hidden = visibleCount > 0;
+}
+
+if (projectSearch) projectSearch.addEventListener("input", updateProjectResults);
+if (projectSort) projectSort.addEventListener("change", updateProjectResults);
+if (filterToggle && filterContainer) {
+  filterToggle.addEventListener("click", () => {
+    const expanded = filterToggle.getAttribute("aria-expanded") === "true";
+    filterToggle.setAttribute("aria-expanded", String(!expanded));
+    filterContainer.hidden = expanded;
   });
 }
 
@@ -412,6 +464,11 @@ function renderProjects(data) {
     const card = makeElement("article", `project-card${index % 3 === 0 ? " project-large" : ""}`);
     card.id = `project-${project.id}`;
     card.dataset.categories = categoriesFor(project).map((category) => category.toLowerCase()).join("|");
+    card.dataset.year = project.year;
+    card.dataset.createdAt = project.createdAt || "";
+    card.dataset.title = project.title.toLocaleLowerCase();
+    card.dataset.search = `${project.title} ${project.summary} ${project.categories}`.toLocaleLowerCase();
+    card.dataset.originalIndex = String(index);
     card.append(makeProjectVisual(project));
     const info = makeElement("div", "project-info");
     const details = makeElement("div");
@@ -422,7 +479,11 @@ function renderProjects(data) {
     projectGrid.append(card);
   });
   renderFilters(projects);
-  if (emptyMessage) emptyMessage.hidden = projects.length > 0;
+  updateProjectResults();
+  if (filterToggle && filterContainer) {
+    filterContainer.hidden = false;
+    filterToggle.setAttribute("aria-expanded", "true");
+  }
   observeReveals();
 }
 
