@@ -7,8 +7,11 @@ const navLinks = document.querySelector(".nav-links");
 const projectGrid = document.querySelector(".project-grid");
 const filterContainer = document.querySelector(".work-filters");
 const emptyMessage = document.querySelector(".filter-empty");
+const neonProjectsUrl = "https://br-snowy-thunder-blz204d0-projects.compute.c-17.us-east-1.aws.neon.tech";
+const interactionVisitorKey = "henry-project-visitor-id";
 let revealObserver = null;
 let portfolioData = window.PortfolioContent.load();
+let interactionVisitorId;
 
 function closeMenu() {
   if (!menuToggle || !navLinks) return;
@@ -70,6 +73,193 @@ function makeElement(tag, className, text) {
   if (className) element.className = className;
   if (text !== undefined) element.textContent = text;
   return element;
+}
+
+function getInteractionVisitorId() {
+  if (interactionVisitorId) return interactionVisitorId;
+  try {
+    interactionVisitorId = window.localStorage.getItem(interactionVisitorKey);
+    if (!interactionVisitorId) {
+      interactionVisitorId = window.crypto.randomUUID();
+      window.localStorage.setItem(interactionVisitorKey, interactionVisitorId);
+    }
+    return interactionVisitorId;
+  } catch {
+    throw new Error("Browser storage is required for likes and comments.");
+  }
+}
+
+async function requestProjectInteraction(path, options) {
+  const response = await fetch(`${neonProjectsUrl}${path}`, options);
+  if (!response.ok) {
+    let message = `Project interactions returned HTTP ${response.status}.`;
+    try {
+      const body = await response.json();
+      if (body.error) message = body.error;
+    } catch {}
+    throw new Error(message);
+  }
+  return response.json();
+}
+
+function renderProjectComments(container, comments) {
+  container.replaceChildren();
+  if (!comments.length) {
+    container.append(makeElement("p", "project-comments-empty", "Be the first to comment."));
+    return;
+  }
+  comments.forEach((comment) => {
+    const article = makeElement("article", "project-comment");
+    const header = makeElement("div", "project-comment-header");
+    header.append(makeElement("strong", "", comment.displayName));
+    const date = new Date(comment.createdAt);
+    if (Number.isFinite(date.getTime())) {
+      const time = makeElement("time", "", date.toLocaleDateString());
+      time.dateTime = date.toISOString();
+      header.append(time);
+    }
+    article.append(header, makeElement("p", "", comment.message));
+    container.append(article);
+  });
+}
+
+function createProjectInteractions(project, card, interactionsRequest, visitorId) {
+  const section = makeElement("section", "project-community");
+  section.setAttribute("aria-label", `${project.title} likes and comments`);
+  const actions = makeElement("div", "project-community-actions");
+  const likeButton = makeElement("button", "project-like-button");
+  likeButton.type = "button";
+  likeButton.disabled = true;
+  likeButton.setAttribute("aria-pressed", "false");
+  const heart = makeElement("span", "project-like-heart", "♡");
+  heart.setAttribute("aria-hidden", "true");
+  const likeText = makeElement("span", "", "Like");
+  const likeCount = makeElement("span", "project-like-count", "—");
+  likeButton.append(heart, likeText, likeCount);
+
+  const shareButton = makeElement("button", "project-share-button", "Share");
+  shareButton.type = "button";
+  actions.append(likeButton, shareButton);
+
+  const status = makeElement("p", "project-community-status");
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const commentsHeading = makeElement("h4", "project-comments-heading", "Comments");
+  const commentsList = makeElement("div", "project-comments-list");
+  const form = makeElement("form", "project-comment-form");
+  const nameLabel = makeElement("label", "", "Your name");
+  const nameInput = makeElement("input", "project-comment-name");
+  nameInput.type = "text";
+  nameInput.name = "displayName";
+  nameInput.placeholder = "Name";
+  nameInput.autocomplete = "nickname";
+  nameInput.required = true;
+  nameInput.maxLength = 40;
+  const commentLabel = makeElement("label", "", "Your comment");
+  const commentInput = makeElement("textarea", "project-comment-message");
+  commentInput.name = "message";
+  commentInput.placeholder = "Add a comment…";
+  commentInput.required = true;
+  commentInput.maxLength = 500;
+  commentInput.rows = 3;
+  const submitButton = makeElement("button", "project-comment-submit", "Post comment");
+  submitButton.type = "submit";
+  nameLabel.append(nameInput);
+  commentLabel.append(commentInput);
+  form.append(nameLabel, commentLabel, submitButton);
+  section.append(actions, status, commentsHeading, commentsList, form);
+
+  let liked = false;
+  let comments = [];
+  if (interactionsRequest) {
+    interactionsRequest.then((result) => {
+      const projectStats = result[project.id];
+      if (!projectStats) throw new Error("No interaction data was returned for this project.");
+      liked = projectStats.liked;
+      likeButton.setAttribute("aria-pressed", String(liked));
+      likeButton.classList.toggle("is-liked", liked);
+      heart.textContent = liked ? "♥" : "♡";
+      likeText.textContent = liked ? "Liked" : "Like";
+      likeCount.textContent = String(projectStats.likeCount);
+      likeButton.disabled = false;
+      comments = projectStats.comments;
+      renderProjectComments(commentsList, comments);
+    }).catch((error) => {
+      console.error(`Could not load interactions for ${project.title}.`, error);
+      likeCount.textContent = "!";
+      status.textContent = "Could not load likes and comments. Please try again later.";
+    });
+  }
+
+  likeButton.addEventListener("click", async () => {
+    likeButton.disabled = true;
+    status.textContent = "";
+    try {
+      const result = await requestProjectInteraction(`/projects/${encodeURIComponent(project.id)}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitorId, liked: !liked })
+      });
+      liked = result.liked;
+      likeButton.setAttribute("aria-pressed", String(liked));
+      likeButton.classList.toggle("is-liked", liked);
+      heart.textContent = liked ? "♥" : "♡";
+      likeText.textContent = liked ? "Liked" : "Like";
+      likeCount.textContent = String(result.likeCount);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      likeButton.disabled = false;
+    }
+  });
+
+  shareButton.addEventListener("click", async () => {
+    const shareUrl = new URL(window.location.href);
+    shareUrl.hash = card.id;
+    const shareData = { title: project.title, text: `Check out ${project.title}`, url: shareUrl.href };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        status.textContent = "Project shared.";
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl.href);
+        status.textContent = "Project link copied.";
+      } else {
+        throw new Error("Sharing is not available in this browser.");
+      }
+    } catch (error) {
+      if (error.name !== "AbortError") status.textContent = error.message || "Could not share this project.";
+    }
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    submitButton.disabled = true;
+    status.textContent = "";
+    const formData = new FormData(form);
+    try {
+      const comment = await requestProjectInteraction(`/projects/${encodeURIComponent(project.id)}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visitorId,
+          displayName: String(formData.get("displayName")).trim(),
+          message: String(formData.get("message")).trim()
+        })
+      });
+      comments = [comment, ...comments].slice(0, 20);
+      renderProjectComments(commentsList, comments);
+      commentInput.value = "";
+      status.textContent = "Your comment has been posted.";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submitButton.disabled = false;
+    }
+  });
+
+  return section;
 }
 
 function categoriesFor(project) {
@@ -201,8 +391,26 @@ function renderProjects(data) {
     })
     .map(({ project }) => project);
 
+  let visitorId;
+  let interactionsRequest;
+  if (projects.length) {
+    try {
+      visitorId = getInteractionVisitorId();
+      const query = new URLSearchParams({
+        projectIds: projects.map((project) => project.id).join(","),
+        visitorId
+      });
+      interactionsRequest = requestProjectInteraction(`/interactions?${query}`, {
+        headers: { Accept: "application/json" }
+      });
+    } catch (error) {
+      interactionsRequest = Promise.reject(error);
+    }
+  }
+
   projects.forEach((project, index) => {
     const card = makeElement("article", `project-card${index % 3 === 0 ? " project-large" : ""}`);
+    card.id = `project-${project.id}`;
     card.dataset.categories = categoriesFor(project).map((category) => category.toLowerCase()).join("|");
     card.append(makeProjectVisual(project));
     const info = makeElement("div", "project-info");
@@ -210,6 +418,7 @@ function renderProjects(data) {
     details.append(makeElement("h3", "", project.title), makeElement("p", "", project.summary));
     info.append(details, makeElement("span", "project-arrow", "↗"));
     card.append(info);
+    card.append(createProjectInteractions(project, card, interactionsRequest, visitorId));
     projectGrid.append(card);
   });
   renderFilters(projects);

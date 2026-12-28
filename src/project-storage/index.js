@@ -25,7 +25,7 @@ const app = new Hono();
 app.use("*", async (context, next) => {
   context.header("Access-Control-Allow-Origin", "*");
   context.header("Access-Control-Allow-Headers", "Authorization, Content-Type");
-  context.header("Access-Control-Allow-Methods", "GET, PUT, OPTIONS");
+  context.header("Access-Control-Allow-Methods", "GET, PUT, POST, OPTIONS");
   if (context.req.method === "OPTIONS") return context.body(null, 204);
   await next();
 });
@@ -41,6 +41,144 @@ app.get("/portfolio", async (context) => {
   );
   if (!result.rows.length) return context.json({ error: "Portfolio content not found." }, 404);
   return context.json(result.rows[0].content);
+});
+
+app.get("/interactions", async (context) => {
+  const projectIds = (context.req.query("projectIds") || "").split(",").filter(Boolean);
+  const visitorId = context.req.query("visitorId") || "";
+  if (!projectIds.length || projectIds.length > 50 || projectIds.some((id) => !isValidProjectId(id)) || !isValidVisitorId(visitorId)) {
+    return context.json({ error: "Invalid project interaction request." }, 400);
+  }
+  const existingProjectIds = await getExistingProjectIds(projectIds);
+  const stats = Object.fromEntries(existingProjectIds.map((id) => [id, {
+    likeCount: 0,
+    liked: false,
+    comments: []
+  }]));
+  if (existingProjectIds.length) {
+    const likes = await pool.query(
+      `SELECT project_id, COUNT(*)::int AS like_count,
+              BOOL_OR(visitor_id = $2) AS liked
+       FROM project_likes
+       WHERE project_id = ANY($1::text[])
+       GROUP BY project_id`,
+      [existingProjectIds, visitorId]
+    );
+    for (const row of likes.rows) {
+      stats[row.project_id].likeCount = row.like_count;
+      stats[row.project_id].liked = row.liked;
+    }
+
+    const comments = await pool.query(
+      `SELECT project_id, display_name, message, created_at
+       FROM (
+         SELECT project_id, display_name, message, created_at,
+                ROW_NUMBER() OVER (PARTITION BY project_id ORDER BY created_at DESC) AS position
+         FROM project_comments
+         WHERE project_id = ANY($1::text[])
+       ) recent
+       WHERE position <= 20
+       ORDER BY project_id, created_at DESC`,
+      [existingProjectIds]
+    );
+    for (const row of comments.rows) {
+      stats[row.project_id].comments.push({
+        displayName: row.display_name,
+        message: row.message,
+        createdAt: row.created_at
+      });
+    }
+  }
+  return context.json(stats);
+});
+
+app.post("/projects/:projectId/like", async (context) => {
+  const projectId = context.req.param("projectId");
+  if (!isValidProjectId(projectId)) {
+    return context.json({ error: "Invalid project." }, 400);
+  }
+  let body;
+  try {
+    body = await context.req.json();
+  } catch {
+    return context.json({ error: "Request body must be valid JSON." }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return context.json({ error: "Invalid like request." }, 400);
+  }
+  const visitorId = String(body.visitorId || "");
+  if (!isValidVisitorId(visitorId) || typeof body.liked !== "boolean") {
+    return context.json({ error: "Invalid like request." }, 400);
+  }
+  if (!(await projectExists(projectId))) {
+    return context.json({ error: "Project not found." }, 404);
+  }
+
+  if (body.liked) {
+    await pool.query(
+      "INSERT INTO project_likes (project_id, visitor_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      [projectId, visitorId]
+    );
+  } else {
+    await pool.query(
+      "DELETE FROM project_likes WHERE project_id = $1 AND visitor_id = $2",
+      [projectId, visitorId]
+    );
+  }
+  const result = await pool.query(
+    `SELECT COUNT(*)::int AS like_count,
+            COALESCE(BOOL_OR(visitor_id = $2), FALSE) AS liked
+     FROM project_likes
+     WHERE project_id = $1`,
+    [projectId, visitorId]
+  );
+  return context.json({ likeCount: result.rows[0].like_count, liked: result.rows[0].liked });
+});
+
+app.post("/projects/:projectId/comments", async (context) => {
+  const projectId = context.req.param("projectId");
+  if (!isValidProjectId(projectId)) {
+    return context.json({ error: "Invalid project." }, 400);
+  }
+  let body;
+  try {
+    body = await context.req.json();
+  } catch {
+    return context.json({ error: "Request body must be valid JSON." }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return context.json({ error: "Invalid comment request." }, 400);
+  }
+  const visitorId = String(body.visitorId || "");
+  const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!isValidVisitorId(visitorId) || displayName.length < 1 || displayName.length > 40 || message.length < 1 || message.length > 500) {
+    return context.json({ error: "Enter a name (up to 40 characters) and comment (up to 500 characters)." }, 400);
+  }
+  if (!(await projectExists(projectId))) {
+    return context.json({ error: "Project not found." }, 404);
+  }
+  const recentComments = await pool.query(
+    `SELECT COUNT(*)::int AS count
+     FROM project_comments
+     WHERE visitor_id = $1 AND created_at > NOW() - INTERVAL '10 minutes'`,
+    [visitorId]
+  );
+  if (recentComments.rows[0].count >= 5) {
+    return context.json({ error: "Please wait a few minutes before posting another comment." }, 429);
+  }
+  const result = await pool.query(
+    `INSERT INTO project_comments (project_id, visitor_id, display_name, message)
+     VALUES ($1, $2, $3, $4)
+     RETURNING display_name, message, created_at`,
+    [projectId, visitorId, displayName, message]
+  );
+  const comment = result.rows[0];
+  return context.json({
+    displayName: comment.display_name,
+    message: comment.message,
+    createdAt: comment.created_at
+  }, 201);
 });
 
 app.put("/portfolio", async (context) => {
@@ -91,6 +229,40 @@ app.put("/portfolio", async (context) => {
   );
   return context.json(content);
 });
+
+function isValidProjectId(projectId) {
+  return /^[A-Za-z0-9_-]{1,80}$/.test(projectId);
+}
+
+function isValidVisitorId(visitorId) {
+  return /^[A-Za-z0-9_-]{16,80}$/.test(visitorId);
+}
+
+async function getExistingProjectIds(projectIds) {
+  const result = await pool.query(
+    `SELECT project->>'id' AS id
+     FROM portfolio_content,
+          jsonb_array_elements(content->'work'->'projects') AS project
+     WHERE content->'work'->'projects' IS NOT NULL
+       AND project->>'id' = ANY($1::text[])`,
+    [projectIds]
+  );
+  return result.rows.map((row) => row.id);
+}
+
+async function projectExists(projectId) {
+  const result = await pool.query(
+    `SELECT EXISTS (
+       SELECT 1
+       FROM portfolio_content,
+            jsonb_array_elements(content->'work'->'projects') AS project
+       WHERE content->'work'->'projects' IS NOT NULL
+         AND project->>'id' = $1
+     ) AS exists`,
+    [projectId]
+  );
+  return result.rows[0].exists;
+}
 
 async function requireFirebaseAdmin(request) {
   const authorization = request.headers.get("authorization");

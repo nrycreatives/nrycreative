@@ -11,13 +11,19 @@ if (!connectionString) {
 }
 if (!connectionString) throw new Error("DATABASE_URL_UNPOOLED is required.");
 
-const sql = await fs.readFile(new URL("../migrations/001_portfolio.sql", import.meta.url), "utf8");
+const migrationDirectory = new URL("../migrations/", import.meta.url);
+const migrations = (await fs.readdir(migrationDirectory))
+  .filter((name) => name.endsWith(".sql"))
+  .sort();
 const client = new pg.Client({ connectionString });
 
 await client.connect();
 try {
-  await client.query(sql);
-  console.log("Neon migration 001_portfolio completed.");
+  for (const migration of migrations) {
+    const sql = await fs.readFile(new URL(migration, migrationDirectory), "utf8");
+    await client.query(sql);
+    console.log(`Neon migration ${migration} completed.`);
+  }
 } finally {
   await client.end();
 }
