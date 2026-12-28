@@ -10,11 +10,13 @@ const emptyMessage = document.querySelector(".filter-empty");
 const projectSearch = document.querySelector("#project-search");
 const projectSort = document.querySelector("#project-sort");
 const filterToggle = document.querySelector("#project-filter-toggle");
+const projectPage = document.querySelector("#project-page");
 const neonProjectsUrl = "https://br-snowy-thunder-blz204d0-projects.compute.c-17.us-east-1.aws.neon.tech";
 const interactionVisitorKey = "henry-project-visitor-id";
 let revealObserver = null;
 let portfolioData = window.PortfolioContent.load();
 let interactionVisitorId;
+let projectInteractionsRequest;
 let activeProjectFilter = "all";
 
 function closeMenu() {
@@ -137,7 +139,7 @@ function renderProjectComments(container, comments) {
   });
 }
 
-function createProjectInteractions(project, card, interactionsRequest, visitorId) {
+function createProjectInteractions(project, interactionsRequest, visitorId) {
   const section = makeElement("section", "project-community");
   section.setAttribute("aria-label", `${project.title} likes and comments`);
   const actions = makeElement("div", "project-community-actions");
@@ -237,7 +239,7 @@ function createProjectInteractions(project, card, interactionsRequest, visitorId
 
   shareButton.addEventListener("click", async () => {
     const shareUrl = new URL(window.location.href);
-    shareUrl.hash = card.id;
+    shareUrl.hash = projectHash(project);
     const shareData = { title: project.title, text: `Check out ${project.title}`, url: shareUrl.href };
     try {
       if (navigator.share) {
@@ -290,22 +292,38 @@ function categoriesFor(project) {
   return project.categories.split(",").map((category) => category.trim()).filter(Boolean);
 }
 
+function projectHash(project) {
+  return `#project/${encodeURIComponent(project.id)}`;
+}
+
 function makeProjectVisual(project) {
   const visual = makeElement("a", `project-visual visual-${project.visual}`);
-  const link = safeUrl(project.link);
-  visual.href = link || "#contact";
-  visual.setAttribute("aria-label", project.title ? `View ${project.title} project` : "View project");
-  if (link) {
-    visual.target = "_blank";
-    visual.rel = "noreferrer";
-  }
+  visual.href = projectHash(project);
+  visual.setAttribute("aria-label", project.title ? `View ${project.title} project details` : "View project details");
+  addProjectArtworkContent(visual, project, false);
+  return visual;
+}
 
+function makeProjectDetailArtwork(project) {
+  const artwork = makeElement("div", `project-detail-artwork visual-${project.visual}`);
+  addProjectArtworkContent(artwork, project, true);
+  return artwork;
+}
+
+function addProjectArtworkContent(visual, project, detail) {
   const image = safeProjectImage(project.image);
   if (image) {
-    visual.style.backgroundImage = `url("${image}")`;
-    visual.style.backgroundPosition = "center";
-    visual.style.backgroundSize = "cover";
     visual.classList.add("visual-image");
+    if (detail) {
+      const photo = makeElement("img", "project-detail-photo");
+      photo.src = image;
+      photo.alt = `${project.title} project artwork`;
+      visual.append(photo);
+    } else {
+      visual.style.backgroundImage = `url("${image}")`;
+      visual.style.backgroundPosition = "center";
+      visual.style.backgroundSize = "cover";
+    }
   } else {
     if (project.visual === "orbit") {
       visual.append(makeElement("span", "form-mark", project.headline));
@@ -325,9 +343,10 @@ function makeProjectVisual(project) {
     }
   }
 
-  visual.append(makeElement("span", "visual-caption", `${project.badge || project.title} / ${project.year}`));
-  visual.append(makeElement("span", "visual-bottom", project.tagline));
-  return visual;
+  if (!detail || !image) {
+    visual.append(makeElement("span", "visual-caption", `${project.badge || project.title} / ${project.year}`));
+    visual.append(makeElement("span", "visual-bottom", project.tagline));
+  }
 }
 
 function safeProjectImage(value) {
@@ -454,7 +473,7 @@ function renderProjects(data) {
     .map(({ project }) => project);
 
   let visitorId;
-  let interactionsRequest;
+  projectInteractionsRequest = undefined;
   if (projects.length) {
     try {
       visitorId = getInteractionVisitorId();
@@ -462,11 +481,11 @@ function renderProjects(data) {
         projectIds: projects.map((project) => project.id).join(","),
         visitorId
       });
-      interactionsRequest = requestProjectInteraction(`/interactions?${query}`, {
+      projectInteractionsRequest = requestProjectInteraction(`/interactions?${query}`, {
         headers: { Accept: "application/json" }
       });
     } catch (error) {
-      interactionsRequest = Promise.reject(error);
+      projectInteractionsRequest = Promise.reject(error);
     }
   }
 
@@ -482,10 +501,14 @@ function renderProjects(data) {
     card.append(makeProjectVisual(project));
     const info = makeElement("div", "project-info");
     const details = makeElement("div");
-    details.append(makeElement("h3", "", project.title), makeElement("p", "", project.summary));
+    const title = makeElement("h3");
+    const titleLink = makeElement("a", "project-title-link", project.title);
+    titleLink.href = projectHash(project);
+    title.append(titleLink);
+    details.append(title, makeElement("p", "", project.summary));
     info.append(details, makeElement("span", "project-arrow", "↗"));
     card.append(info);
-    card.append(createProjectInteractions(project, card, interactionsRequest, visitorId));
+    card.append(createProjectInteractions(project, projectInteractionsRequest, visitorId));
     projectGrid.append(card);
   });
   renderFilters(projects);
@@ -527,15 +550,132 @@ function renderApproach(data) {
   });
 }
 
+function addProjectProperty(list, label, value, link) {
+  if (value === undefined || value === null || String(value).trim() === "") return;
+  const row = makeElement("div", "project-property");
+  row.append(makeElement("dt", "", label));
+  const description = makeElement("dd");
+  if (link) {
+    const anchor = makeElement("a", "", value);
+    anchor.href = link;
+    anchor.target = "_blank";
+    anchor.rel = "noreferrer";
+    description.append(anchor);
+  } else {
+    description.textContent = value;
+  }
+  row.append(description);
+  list.append(row);
+}
+
+function renderProjectPage(project) {
+  projectPage.replaceChildren();
+  const backLink = makeElement("a", "project-page-back", "← Back to selected work");
+  backLink.href = "#work";
+  projectPage.append(backLink);
+
+  if (!project) {
+    const notFound = makeElement("h1", "project-page-title", "Project not found");
+    notFound.id = "project-page-title";
+    notFound.tabIndex = -1;
+    projectPage.append(notFound);
+    projectPage.append(makeElement("p", "project-page-summary", "This project may have been removed from the portfolio."));
+    return;
+  }
+
+  projectPage.append(
+    makeElement("p", "project-page-eyebrow", `${project.year} · ${project.categories}`),
+    makeProjectDetailArtwork(project)
+  );
+  const heading = makeElement("header", "project-page-heading");
+  const title = makeElement("h1", "project-page-title", project.title);
+  title.id = "project-page-title";
+  title.tabIndex = -1;
+  const summary = makeElement("p", "project-page-summary", project.summary);
+  heading.append(title, summary);
+
+  const properties = makeElement("dl", "project-properties");
+  const visualLabels = {
+    orbit: "Orbit / green",
+    sage: "Sage / orange",
+    cobalt: "Cobalt / cream",
+    coral: "Coral / sun"
+  };
+  addProjectProperty(properties, "Year", project.year);
+  addProjectProperty(properties, "Categories", project.categories);
+  addProjectProperty(properties, "Artwork style", visualLabels[project.visual] || project.visual);
+  addProjectProperty(properties, "Artwork headline", project.headline);
+  addProjectProperty(properties, "Tagline", project.tagline);
+  addProjectProperty(properties, "Badge", project.badge);
+  if (project.createdAt) {
+    const createdAt = new Date(project.createdAt);
+    if (Number.isFinite(createdAt.getTime())) {
+      addProjectProperty(properties, "Added", createdAt.toLocaleDateString());
+    }
+  }
+  const externalUrl = safeUrl(project.link);
+  addProjectProperty(properties, "Project link", project.link, externalUrl);
+
+  const details = makeElement("section", "project-page-details");
+  details.append(heading, properties);
+  if (externalUrl) {
+    const visitLink = makeElement("a", "project-visit-link", "Visit project");
+    visitLink.href = externalUrl;
+    visitLink.target = "_blank";
+    visitLink.rel = "noreferrer";
+    visitLink.append(makeElement("span", "", "↗"));
+    details.append(visitLink);
+  }
+  projectPage.append(details);
+  projectPage.append(createProjectInteractions(project, projectInteractionsRequest, interactionVisitorId));
+}
+
+function renderProjectRoute() {
+  const routeMatch = window.location.hash.match(/^#project\/(.+)$/);
+  const isProjectRoute = Boolean(routeMatch);
+  const wasProjectRoute = !projectPage.hidden;
+  document.querySelectorAll("#main > section:not(#project-page)").forEach((section) => {
+    section.hidden = isProjectRoute;
+  });
+  projectPage.hidden = !isProjectRoute;
+
+  if (!isProjectRoute) {
+    document.title = `${portfolioData.profile.name} — Designer & Digital Creative`;
+    if (wasProjectRoute && window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      const target = document.getElementById(targetId);
+      if (target) window.requestAnimationFrame(() => target.scrollIntoView());
+    }
+    return;
+  }
+
+  let projectId;
+  try {
+    projectId = decodeURIComponent(routeMatch[1]);
+  } catch {
+    projectId = "";
+  }
+  const project = portfolioData.work.projects.find((item) => item.id === projectId);
+  renderProjectPage(project);
+  const pageTitle = projectPage.querySelector("#project-page-title");
+  if (pageTitle) pageTitle.focus({ preventScroll: true });
+  document.title = project
+    ? `${project.title} — ${portfolioData.profile.name}`
+    : `Project not found — ${portfolioData.profile.name}`;
+  window.scrollTo(0, 0);
+}
+
 function render(data) {
   portfolioData = data;
   setContent(data);
   renderProjects(data);
   renderServices(data);
   renderApproach(data);
+  renderProjectRoute();
 }
 
 render(portfolioData);
+window.addEventListener("hashchange", renderProjectRoute);
 
 window.addEventListener("portfolio-content-updated", (event) => render(event.detail));
 window.addEventListener("storage", (event) => {
