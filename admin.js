@@ -32,6 +32,7 @@ const panelNames = {
 };
 
 let data;
+let portfolioLoadError = null;
 let activePanel = "projects";
 const pendingProjectImages = new WeakMap();
 const pendingProfileImages = new WeakMap();
@@ -44,10 +45,10 @@ try {
     window.location.replace("admin-login.html?error=not-admin");
     return;
   }
-  data = await loadPortfolioContent(true);
+  data = await loadPortfolioContent();
 } catch (error) {
-  data = cloneData(window.PortfolioContent.defaults);
-  setStatus(`Neon project content could not be loaded: ${error.message}.`, true);
+  portfolioLoadError = error;
+  setStatus(`Neon project content could not be loaded: ${error.message}. Editing is disabled to protect saved projects.`, true);
 }
 
 function setStatus(message, isError) {
@@ -665,12 +666,59 @@ function renderPanel(panel) {
   panelEyebrow.textContent = names[0];
   panelTitle.textContent = names[1];
   navItems.forEach((item) => item.classList.toggle("is-active", item.dataset.panel === panel));
+  if (!data) {
+    const errorPanel = make("div", "empty-state");
+    errorPanel.append(
+      make("strong", "", "Saved portfolio content is unavailable."),
+      make("p", "", `${portfolioLoadError ? portfolioLoadError.message : "The content could not be loaded from Neon."} Editing is disabled so sample or stale content cannot overwrite your projects.`)
+    );
+    const retryButton = make("button", "button button-secondary",
+      portfolioLoadError && portfolioLoadError.code === "PORTFOLIO_NOT_FOUND"
+        ? "Initialize from this device"
+        : "Retry loading saved content");
+    retryButton.type = "button";
+    retryButton.addEventListener("click", async () => {
+      retryButton.disabled = true;
+      try {
+        if (portfolioLoadError && portfolioLoadError.code === "PORTFOLIO_NOT_FOUND") {
+          const cachedContent = window.PortfolioContent.load();
+          const projectCount = cachedContent.work.projects.length;
+          if (!window.confirm(`Neon has no saved portfolio record. Initialize it with the ${projectCount} project${projectCount === 1 ? "" : "s"} cached on this device? Only do this for a new setup; cached content may be out of date.`)) {
+            retryButton.disabled = false;
+            return;
+          }
+          data = await savePortfolioContent(cachedContent);
+        } else {
+          if (!(await hasAdminAccess(user))) {
+            await signOut(auth);
+            window.location.replace("admin-login.html?error=not-admin");
+            return;
+          }
+          data = await loadPortfolioContent();
+        }
+        portfolioLoadError = null;
+        setStatus("Portfolio content loaded from Neon.", false);
+        renderPanel(activePanel);
+      } catch (error) {
+        portfolioLoadError = error;
+        setStatus(`Could not load portfolio content from Neon: ${error.message}.`, true);
+        renderPanel(activePanel);
+      }
+    });
+    errorPanel.append(retryButton);
+    panelContent.replaceChildren(errorPanel);
+    return;
+  }
   if (panel === "projects") renderProjects();
   else if (panel === "backup") renderBackup();
   else renderSettings(panel);
 }
 
 async function persist(nextData, statusMessage) {
+  if (!data) {
+    setStatus("Saving is disabled until the saved portfolio content is loaded from Neon.", true);
+    return false;
+  }
   try {
     data = await savePortfolioContent(nextData);
     setStatus(statusMessage, false);
@@ -968,6 +1016,7 @@ document.querySelector("[data-open-profile]").addEventListener("click", () => re
 
 window.addEventListener("storage", (event) => {
   if (event.key !== "henry-portfolio-content-v1") return;
+  if (!data) return;
   try {
     data = window.PortfolioContent.load();
     setStatus("Updated from another tab.", false);

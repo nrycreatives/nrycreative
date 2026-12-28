@@ -716,7 +716,7 @@ window.addEventListener("storage", (event) => {
   render(window.PortfolioContent.load());
 });
 loadPortfolioContent().catch((error) => {
-  console.error("Could not load portfolio content from Firebase.", error);
+  console.error("Could not load portfolio content from Neon.", error);
 });
 
 const contactForm = document.querySelector("#contact-form");

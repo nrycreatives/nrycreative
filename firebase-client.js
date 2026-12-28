@@ -41,7 +41,7 @@ function cachePortfolioContent(content) {
   }
 }
 
-export async function loadPortfolioContent(seedMissing = false) {
+export async function loadPortfolioContent() {
   const response = await fetch(`${neonProjectsUrl}/portfolio`, { headers: { Accept: "application/json" } });
   if (response.ok) {
     const content = window.PortfolioContent.validate(await response.json());
@@ -52,8 +52,9 @@ export async function loadPortfolioContent(seedMissing = false) {
     throw new Error(`Neon project storage returned HTTP ${response.status}.`);
   }
 
-  const content = window.PortfolioContent.load();
-  return seedMissing ? savePortfolioContent(content) : content;
+  const error = new Error("No portfolio content record exists in Neon.");
+  error.code = "PORTFOLIO_NOT_FOUND";
+  throw error;
 }
 
 export async function savePortfolioContent(value) {
