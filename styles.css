@@ -161,17 +161,17 @@ h1, h2, h3, p { margin-top: 0; }
 .project-card:hover .project-arrow { color: var(--accent); transform: translate(2px, -2px); }
 .project-community { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: auto 15px 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 .project-community-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-.project-like-button, .project-share-button, .project-comments-details summary { min-height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 100px; background: var(--surface); color: var(--text); font: 500 11px var(--sans); cursor: pointer; transition: color .2s, background .2s, border-color .2s, transform .2s; }
+.project-like-button, .project-share-button, .project-comments-details summary { min-height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 100px; background: var(--surface); color: var(--text); font: 500 12px var(--sans); cursor: pointer; transition: color .2s, background .2s, border-color .2s, transform .2s; }
 .project-like-button:hover, .project-share-button:hover, .project-comments-details summary:hover, .project-like-button.is-liked { border-color: rgba(40,92,245,.35); background: rgba(40,92,245,.07); color: var(--accent); }
 .project-like-button:active, .project-share-button:active, .project-comments-details summary:active { transform: translateY(1px); }
 .project-like-button:disabled { opacity: .55; cursor: wait; }
 .project-action-icon { width: 16px; height: 16px; flex: 0 0 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .project-like-button.is-liked .project-action-icon-like { fill: currentColor; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
-.project-like-count, .project-comments-count { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: 100px; background: var(--bg-soft); color: var(--text); font: 700 11px/1 var(--sans); font-variant-numeric: tabular-nums; }
-.project-community-status { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 9px; }
+.project-like-count, .project-comments-count { min-width: 20px; height: 20px; display: inline-grid; place-items: center; padding: 0 6px; border-radius: 100px; background: var(--bg-soft); color: var(--text); font: 700 12px/1 var(--sans); font-variant-numeric: tabular-nums; }
+.project-community-status { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 12px; }
 .project-community-status:empty { display: none; }
-.project-comments-details { position: relative; font-size: 11px; }
+.project-comments-details { position: relative; font-size: 12px; }
 .project-comments-details summary { list-style: none; }
 .project-comments-details summary::-webkit-details-marker { display: none; }
 .project-comments-details summary::after { color: var(--muted); content: "⌄"; }
@@ -180,17 +180,17 @@ h1, h2, h3, p { margin-top: 0; }
 .project-comments-details[open] summary { width: max-content; border-color: rgba(40,92,245,.35); color: var(--accent); }
 .project-comments-details[open] .project-comments-list, .project-comments-details[open] .project-comment-form { margin-top: 10px; }
 .project-comments-list { display: grid; gap: 8px; }
-.project-comment { padding: 9px 10px; border: 1px solid var(--line); background: #fafaf9; }
-.project-comment-header { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 10px; }
+.project-comment { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); color: var(--text); }
+.project-comment-header { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; }
 .project-comment-header strong { color: var(--text); font-weight: 500; }
 .project-comment-header time { font: 12px var(--sans); }
-.project-comment p, .project-comments-empty { margin: 6px 0 0; color: #4a4a4a; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
-.project-comments-empty { color: var(--muted); }
+.project-comment p { margin: 6px 0 0; color: var(--text); font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.project-comments-empty { margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); color: var(--muted); font-size: 14px; line-height: 1.6; }
 .project-comment-form { display: grid; gap: 9px; margin-top: 12px; }
 .project-comment-form label { display: grid; gap: 5px; color: var(--muted); font: 12px var(--sans); }
-.project-comment-form input, .project-comment-form textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 0; background: var(--bg); color: var(--text); font: 14px var(--sans); resize: vertical; }
+.project-comment-form input, .project-comment-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: 14px var(--sans); resize: vertical; }
 .project-comment-form input::placeholder, .project-comment-form textarea::placeholder { color: #777; }
-.project-comment-submit { justify-self: start; min-height: 36px; padding: 0 13px; border: 0; background: var(--accent); color: var(--bg); font-size: 10px; cursor: pointer; }
+.project-comment-submit { justify-self: start; min-height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--accent); color: var(--bg); font-size: 12px; font-weight: 600; cursor: pointer; }
 .project-comment-submit:disabled { opacity: .6; cursor: wait; }
 .filter-empty { color: var(--muted); }
 
