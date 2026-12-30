@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { doc, getDoc, getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBasrtEUGwxpx77cFsYLQMy_tfxMhbtlgg",
@@ -15,7 +14,6 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-const db = getFirestore(app);
 const neonProjectsUrl = "https://br-snowy-thunder-blz204d0-projects.compute.c-17.us-east-1.aws.neon.tech";
 
 isSupported()
@@ -26,10 +24,34 @@ isSupported()
 
 export { onAuthStateChanged, signInWithEmailAndPassword, signOut };
 
+function adminAccessError(message) {
+  const error = new Error(message);
+  error.code = "ADMIN_ACCESS_CHECK_FAILED";
+  return error;
+}
+
 export async function hasAdminAccess(user) {
-  const adminRef = doc(db, "admins", user.uid);
-  const snapshot = await getDoc(adminRef);
-  return snapshot.exists() && snapshot.data().enabled === true;
+  let idToken;
+  try {
+    idToken = await user.getIdToken();
+  } catch (error) {
+    throw adminAccessError(`Could not get a Firebase ID token: ${error.message}`);
+  }
+
+  let response;
+  try {
+    response = await fetch(`${neonProjectsUrl}/admin/status`, {
+      headers: { Authorization: `Bearer ${idToken}` }
+    });
+  } catch (error) {
+    throw adminAccessError(`Could not reach Neon administrator verification: ${error.message}`);
+  }
+
+  if (response.status === 401 || response.status === 403) return false;
+  if (!response.ok) {
+    throw adminAccessError(`Neon administrator verification returned HTTP ${response.status}.`);
+  }
+  return true;
 }
 
 function cachePortfolioContent(content) {

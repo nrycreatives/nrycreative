@@ -1,16 +1,15 @@
 # Firebase setup
 
-The site uses Firebase Authentication for admin sign-in, Firestore for portfolio content, and Cloud Storage for project images. Firebase web configuration is public; access is controlled by the rules in this folder.
+The site uses Firebase Authentication for administrator sign-in. Portfolio content and project images are stored in Neon. The Neon Function verifies Firebase ID tokens and authorizes administrators using `FIREBASE_ADMIN_UIDS`; the browser does not need a Firestore lookup.
 
-1. In Firebase Console, enable **Authentication → Email/Password**, create the admin account, and add your deployed site domain under **Authentication → Settings → Authorized domains**.
-2. Create the Firestore database and Storage bucket for `portfolio-4c7f6`.
-3. Deploy the included security rules from this folder with the Firebase CLI:
+1. In Firebase Console, enable **Authentication → Email/Password**, create the administrator account, and add your deployed site domain under **Authentication → Settings → Authorized domains**.
+2. Copy the account UID from **Authentication → Users** into `FIREBASE_ADMIN_UIDS` in the Neon deployment environment. Separate multiple administrator UIDs with commas. Do not put this allowlist in browser code.
+3. Deploy the Neon configuration and Function with the environment file containing `FIREBASE_ADMIN_UIDS`:
 
    ```sh
-   firebase deploy --only firestore:rules,storage
+   neon deploy --env .env.local
    ```
 
-4. In **Authentication → Users**, copy the admin account UID. In Firestore, create `admins/{UID}` with the boolean field `enabled: true`. Do not create a public admin signup flow.
-5. Serve the site over localhost or HTTPS (ES modules do not run from `file://`). Sign in to `admin-login.html`; if `portfolio/current` is missing, the first admin visit initializes it from this site's browser cache or the sample defaults. Import a JSON backup if your previous edits were saved under a different origin.
+4. Serve the site over localhost or HTTPS (ES modules do not run from `file://`) and sign in at `admin-login.html`. If the Neon portfolio record is missing, the first administrator visit can initialize it from a backup or this site's browser cache.
 
-Portfolio content and uploaded project images are shared through Firebase. Continue exporting JSON backups as a separate recovery copy.
+Continue exporting JSON backups as a separate recovery copy.

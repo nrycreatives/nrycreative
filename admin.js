@@ -45,10 +45,18 @@ try {
     window.location.replace("admin-login.html?error=not-admin");
     return;
   }
-  data = await loadPortfolioContent();
 } catch (error) {
   portfolioLoadError = error;
-  setStatus(`Neon project content could not be loaded: ${error.message}. Editing is disabled to protect saved projects.`, true);
+  setStatus(`Administrator access could not be verified: ${error.message}. Editing is disabled until authorization can be confirmed.`, true);
+}
+
+if (!portfolioLoadError) {
+  try {
+    data = await loadPortfolioContent();
+  } catch (error) {
+    portfolioLoadError = error;
+    setStatus(`Neon project content could not be loaded: ${error.message}. Editing is disabled to protect saved projects.`, true);
+  }
 }
 
 function setStatus(message, isError) {
@@ -669,13 +677,17 @@ function renderPanel(panel) {
   if (!data) {
     const errorPanel = make("div", "empty-state");
     errorPanel.append(
-      make("strong", "", "Saved portfolio content is unavailable."),
+      make("strong", "", portfolioLoadError && portfolioLoadError.code === "ADMIN_ACCESS_CHECK_FAILED"
+        ? "Administrator access could not be verified."
+        : "Saved portfolio content is unavailable."),
       make("p", "", `${portfolioLoadError ? portfolioLoadError.message : "The content could not be loaded from Neon."} Editing is disabled so sample or stale content cannot overwrite your projects.`)
     );
     const retryButton = make("button", "button button-secondary",
       portfolioLoadError && portfolioLoadError.code === "PORTFOLIO_NOT_FOUND"
         ? "Initialize from this device"
-        : "Retry loading saved content");
+        : portfolioLoadError && portfolioLoadError.code === "ADMIN_ACCESS_CHECK_FAILED"
+          ? "Retry administrator check"
+          : "Retry loading saved content");
     retryButton.type = "button";
     retryButton.addEventListener("click", async () => {
       retryButton.disabled = true;
@@ -701,7 +713,10 @@ function renderPanel(panel) {
         renderPanel(activePanel);
       } catch (error) {
         portfolioLoadError = error;
-        setStatus(`Could not load portfolio content from Neon: ${error.message}.`, true);
+        const status = error.code === "ADMIN_ACCESS_CHECK_FAILED"
+          ? "Could not verify administrator access"
+          : "Could not load portfolio content from Neon";
+        setStatus(`${status}: ${error.message}.`, true);
         renderPanel(activePanel);
       }
     });

@@ -33,8 +33,16 @@ app.use("*", async (context, next) => {
 
 app.get("/", (context) => context.json({
   service: "Portfolio project storage",
-  routes: ["GET /portfolio", "PUT /portfolio"]
+  routes: ["GET /portfolio", "GET /admin/status", "PUT /portfolio"]
 }));
+
+app.get("/admin/status", async (context) => {
+  const authError = await requireFirebaseAdmin(context.req.raw);
+  if (authError) {
+    return context.json({ error: authError.message }, authError.status);
+  }
+  return context.json({ authorized: true });
+});
 
 app.get("/portfolio", async (context) => {
   const result = await pool.query(
