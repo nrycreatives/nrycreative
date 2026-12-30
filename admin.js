@@ -419,6 +419,101 @@ function projectField(labelText, key, value, type, full, help) {
   return wrapper;
 }
 
+function projectCategoryOptions() {
+  const categories = new Map();
+  data.work.projects.forEach((project) => {
+    String(project.categories || "").split(",").forEach((value) => {
+      const category = value.trim();
+      if (category && !categories.has(category.toLowerCase())) categories.set(category.toLowerCase(), category);
+    });
+  });
+  return [...categories.values()].sort((a, b) => a.localeCompare(b));
+}
+
+function projectCategoriesField(value, availableCategories) {
+  const wrapper = make("div", "project-field full project-category-field");
+  const label = make("label", "", "Categories");
+  label.id = `project-categories-label-${Math.random().toString(36).slice(2, 8)}`;
+  const selectedCategories = String(value || "").split(",").map((category) => category.trim()).filter(Boolean);
+  const selectedValues = new Set(selectedCategories.map((category) => category.toLowerCase()));
+  const dropdown = make("details", "project-category-dropdown");
+  dropdown.setAttribute("aria-labelledby", label.id);
+  const summary = make("summary", "", selectedCategories.join(", ") || "Choose categories");
+  const menu = make("div", "project-category-menu");
+  const optionList = make("div", "project-category-options");
+  menu.setAttribute("role", "group");
+  menu.setAttribute("aria-label", "Available project categories");
+  const hiddenInput = document.createElement("input");
+  hiddenInput.type = "hidden";
+  hiddenInput.name = "categories";
+  hiddenInput.value = selectedCategories.join(", ");
+
+  const updateSelection = () => {
+    const categories = [...optionList.querySelectorAll(".project-category-option input:checked")].map((checkbox) => checkbox.value);
+    hiddenInput.value = categories.join(", ");
+    summary.textContent = categories.join(", ") || "Choose categories";
+  };
+
+  const appendCategory = (category) => {
+    const option = make("label", "project-category-option");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.value = category;
+    checkbox.checked = selectedValues.has(category.toLowerCase());
+    checkbox.addEventListener("change", updateSelection);
+    option.append(checkbox, document.createTextNode(category));
+    optionList.append(option);
+    return checkbox;
+  };
+
+  const categories = new Map();
+  [...availableCategories, ...selectedCategories].forEach((category) => {
+    const trimmed = category.trim();
+    if (trimmed && !categories.has(trimmed.toLowerCase())) categories.set(trimmed.toLowerCase(), trimmed);
+  });
+  [...categories.values()].sort((a, b) => a.localeCompare(b)).forEach(appendCategory);
+
+  const addRow = make("div", "project-category-add");
+  const newCategoryInput = document.createElement("input");
+  newCategoryInput.type = "text";
+  newCategoryInput.placeholder = "Add a new category";
+  newCategoryInput.setAttribute("aria-label", "Add a new category");
+  const addButton = make("button", "button button-secondary", "Add");
+  addButton.type = "button";
+  const addCategory = () => {
+    const category = newCategoryInput.value.trim();
+    if (!category) return;
+    if (category.includes(",")) {
+      newCategoryInput.setCustomValidity("Enter one category at a time; commas separate categories.");
+      newCategoryInput.reportValidity();
+      return;
+    }
+    const existing = [...optionList.querySelectorAll(".project-category-option input")].find(
+      (checkbox) => checkbox.value.toLowerCase() === category.toLowerCase()
+    );
+    if (existing) {
+      existing.checked = true;
+    } else {
+      appendCategory(category).checked = true;
+    }
+    newCategoryInput.value = "";
+    updateSelection();
+  };
+  addButton.addEventListener("click", addCategory);
+  newCategoryInput.addEventListener("input", () => newCategoryInput.setCustomValidity(""));
+  newCategoryInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addCategory();
+    }
+  });
+  addRow.append(newCategoryInput, addButton);
+  menu.append(optionList, addRow);
+  dropdown.append(summary, menu);
+  wrapper.append(label, dropdown, hiddenInput, make("small", "", "Select one or more categories, or add a new one."));
+  return wrapper;
+}
+
 function projectImageField(image) {
   const wrapper = make("div", "project-field full project-image-field");
   const id = `project-image-${Math.random().toString(36).slice(2, 8)}`;
@@ -588,6 +683,7 @@ function renderProjects() {
 
   const list = make("div", "project-list");
   if (!data.work.projects.length) list.append(make("div", "empty-state", "No projects yet. Add your first project above."));
+  const availableCategories = projectCategoryOptions();
   data.work.projects.forEach((project, index) => {
     const details = make("details", "project-editor");
     if (index === 0) details.open = true;
@@ -605,7 +701,7 @@ function renderProjects() {
     grid.append(
       projectField("Project title", "title", project.title),
       projectField("Year", "year", project.year),
-      projectField("Categories (comma-separated)", "categories", project.categories, "text", true, "These categories also generate the filters on your public work page."),
+      projectCategoriesField(project.categories, availableCategories),
       projectField("Short description", "summary", project.summary, "text", true),
       projectImageField(project.image)
     );

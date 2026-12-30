@@ -86,6 +86,20 @@ button { color: inherit; }
 .project-summary-copy small { color: var(--muted); font-size: 10px; }
 .project-edit-form { padding: 0 17px 19px; }
 .project-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 4px; }
+.project-category-field { position: relative; z-index: 2; }
+.project-category-dropdown { position: relative; }
+.project-category-dropdown > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 43px; padding: 10px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 12px; cursor: pointer; list-style: none; overflow-wrap: anywhere; }
+.project-category-dropdown > summary::-webkit-details-marker { display: none; }
+.project-category-dropdown > summary::after { flex: 0 0 auto; color: var(--muted); content: "⌄"; }
+.project-category-dropdown[open] > summary::after { content: "⌃"; }
+.project-category-menu { position: absolute; top: calc(100% + 4px); right: 0; left: 0; z-index: 10; display: grid; gap: 3px; max-height: 240px; overflow-y: auto; padding: 8px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 12px 28px rgba(0,0,0,.2); }
+.project-category-options { display: grid; gap: 3px; }
+.project-field .project-category-option { display: flex; align-items: center; gap: 9px; padding: 7px; color: var(--text); font-size: 12px; cursor: pointer; }
+.project-category-option:hover { background: var(--surface); }
+.project-category-option input { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; margin: 0; padding: 0; accent-color: var(--accent); }
+.project-category-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 5px; padding-top: 9px; border-top: 1px solid var(--line); }
+.project-category-add input { min-height: 38px; padding: 8px; }
+.project-category-add .button { min-height: 38px; padding: 0 12px; }
 .project-advanced-settings { margin-top: 14px; border-top: 1px solid var(--line); }
 .project-advanced-settings > summary { display: flex; align-items: center; min-height: 42px; padding-top: 8px; color: var(--muted); font-size: 11px; cursor: pointer; list-style: none; }
 .project-advanced-settings > summary::-webkit-details-marker { display: none; }
