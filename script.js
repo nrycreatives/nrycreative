@@ -8,6 +8,7 @@ const projectGrid = document.querySelector(".project-grid");
 const filterContainer = document.querySelector(".work-filters");
 const emptyMessage = document.querySelector(".filter-empty");
 const projectSearch = document.querySelector("#project-search");
+const projectSearchResults = document.querySelector("#project-search-results");
 const projectSort = document.querySelector("#project-sort");
 const filterToggle = document.querySelector("#project-filter-toggle");
 const projectPage = document.querySelector("#project-page");
@@ -549,6 +550,37 @@ function renderFilters(projects) {
   });
 }
 
+function renderProjectSearchResults(searchTerms, matchingCards) {
+  if (!projectSearchResults) return;
+  projectSearchResults.replaceChildren();
+  projectSearchResults.hidden = searchTerms.length === 0;
+  if (projectSearchResults.hidden) return;
+
+  if (!matchingCards.length) {
+    projectSearchResults.append(makeElement("li", "project-search-empty", "No projects match those keywords."));
+    return;
+  }
+
+  matchingCards.forEach((card) => {
+    const projectTitle = card.querySelector(".project-title-link");
+    const projectSummary = card.querySelector(".project-info p");
+    const result = makeElement("li");
+    const link = makeElement("a", "project-search-result");
+    link.href = projectTitle.href;
+    link.append(makeElement("span", "project-search-result-title", projectTitle.textContent));
+
+    const metadata = [card.dataset.year, projectSummary.textContent].filter(Boolean).join(" · ");
+    if (metadata) link.append(makeElement("span", "project-search-result-meta", metadata));
+    link.addEventListener("click", () => {
+      projectSearch.value = "";
+      updateProjectResults();
+    });
+
+    result.append(link);
+    projectSearchResults.append(result);
+  });
+}
+
 function updateProjectResults() {
   if (!projectGrid) return;
   const cards = [...projectGrid.querySelectorAll(".project-card")];
@@ -573,6 +605,7 @@ function updateProjectResults() {
   const searchTerms = projectSearch
     ? projectSearch.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
     : [];
+  const matchingCards = [];
   let visibleCount = 0;
   cards.forEach((card) => {
     projectGrid.append(card);
@@ -580,8 +613,12 @@ function updateProjectResults() {
       card.dataset.categories.split("|").includes(activeProjectFilter);
     const matchesSearch = searchTerms.every((term) => card.dataset.search.includes(term));
     card.hidden = !matchesCategory || !matchesSearch;
-    if (!card.hidden) visibleCount += 1;
+    if (!card.hidden) {
+      visibleCount += 1;
+      matchingCards.push(card);
+    }
   });
+  renderProjectSearchResults(searchTerms, matchingCards);
   if (emptyMessage) emptyMessage.hidden = visibleCount > 0;
 }
 
