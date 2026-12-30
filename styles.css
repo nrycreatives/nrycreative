@@ -48,11 +48,11 @@ button { color: inherit; }
 .visitor-notification-toggle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
 .visitor-notification-count { position: absolute; top: -4px; right: -5px; min-width: 16px; height: 16px; display: grid; place-items: center; padding-inline: 3px; border-radius: 10px; background: var(--accent); color: #171717; font: 9px var(--mono); }
 .visitor-notification-count[hidden] { display: none; }
-.visitor-notification-panel { position: absolute; z-index: 20; top: calc(100% + 12px); right: 0; width: min(340px, calc(100vw - 40px)); max-height: min(60vh, 480px); overflow: auto; padding: 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 16px 40px rgba(0,0,0,.15); color: var(--text); }
+.visitor-notification-panel { position: absolute; z-index: 20; top: calc(100% + 12px); right: 0; width: min(340px, calc(100vw - 40px)); max-height: min(60vh, 480px); overflow: auto; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 16px 40px rgba(0,0,0,.15); color: var(--text); }
 .visitor-notification-panel[hidden] { display: none; }
 .visitor-notification-panel h2 { margin: 0 0 12px; font: 600 18px var(--display); letter-spacing: -.04em; }
 .visitor-notification-list { display: grid; gap: 8px; }
-.visitor-notification-item { display: grid; gap: 5px; padding: 11px 12px; border: 1px solid var(--line); }
+.visitor-notification-item { display: grid; gap: 5px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .visitor-notification-item:hover, .visitor-notification-item.is-unread { border-color: var(--accent); }
 .visitor-notification-kind, .visitor-notification-date { color: var(--muted); font: 9px var(--mono); letter-spacing: .06em; }
 .visitor-notification-title { font-size: 12px; }
@@ -281,7 +281,8 @@ h1, h2, h3, p { margin-top: 0; }
   .nav { min-height: 72px; }
   .menu-toggle { position: relative; z-index: 12; display: flex; width: 42px; height: 42px; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
   .menu-toggle { order: 3; }
-  .visitor-notifications { order: 2; margin-left: auto; }
+  .visitor-notifications { position: static; order: 2; margin-left: auto; }
+  .visitor-notification-panel { right: 20px; }
   .theme-toggle { order: 2; margin-left: 8px; }
   .menu-toggle span { width: 15px; height: 1px; background: var(--text); transition: transform .2s; }
   .menu-toggle[aria-expanded="true"] span:first-child { transform: translateY(3.5px) rotate(45deg); }
