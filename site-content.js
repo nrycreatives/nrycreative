@@ -9,6 +9,7 @@
       description: "Independent designer and digital creative building thoughtful brands and digital experiences.",
       availability: "Available for select projects",
       photo: "",
+      logo: "",
       heroIntro: "I’m Henry, an independent designer and digital creative making thoughtful identities and digital experiences for people with ideas worth sharing.",
       heroFirst: "Good design",
       heroSecond: "makes you",
@@ -117,13 +118,14 @@
       throw new Error("The content file is missing one or more required sections.");
     }
     if (typeof value.profile.photo === "undefined") value.profile.photo = "";
+    if (typeof value.profile.logo === "undefined") value.profile.logo = "";
 
     if (!Array.isArray(value.work.projects) || !Array.isArray(value.services.items) || !Array.isArray(value.approach.steps)) {
       throw new Error("Projects, services, and process steps must be lists.");
     }
 
     const stringFields = {
-      profile: ["name", "email", "description", "availability", "photo", "heroIntro", "heroFirst", "heroSecond", "heroHighlight", "heroLast", "location", "footerLineOne", "footerLineTwo", "navWork", "navAbout", "navServices", "navContact", "navCta", "scrollPrompt", "exploreWorkLabel", "backToTopLabel", "formNameLabel", "formNamePlaceholder", "formEmailLabel", "formEmailPlaceholder", "formMessageLabel", "formMessagePlaceholder", "formSubmitLabel", "formHint", "emailLinkLabel", "instagramLabel", "linkedinLabel", "footerCredit", "instagram", "linkedin"],
+      profile: ["name", "email", "description", "availability", "photo", "logo", "heroIntro", "heroFirst", "heroSecond", "heroHighlight", "heroLast", "location", "footerLineOne", "footerLineTwo", "navWork", "navAbout", "navServices", "navContact", "navCta", "scrollPrompt", "exploreWorkLabel", "backToTopLabel", "formNameLabel", "formNamePlaceholder", "formEmailLabel", "formEmailPlaceholder", "formMessageLabel", "formMessagePlaceholder", "formSubmitLabel", "formHint", "emailLinkLabel", "instagramLabel", "linkedinLabel", "footerCredit", "instagram", "linkedin"],
       work: ["eyebrow", "title", "note", "allLabel", "emptyLabel"],
       about: ["eyebrow", "titleFirst", "titleSecond", "paragraphOne", "paragraphTwo", "linkText"],
       services: ["eyebrow", "titleFirst", "titleSecond", "note"],

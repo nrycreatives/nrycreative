@@ -68,6 +68,12 @@ function setContent(data) {
   if (profilePhotoUrl) profilePhoto.src = profilePhotoUrl;
   else profilePhoto.removeAttribute("src");
 
+  const siteLogo = document.querySelector("#site-logo");
+  const siteLogoUrl = safeUrl(data.profile.logo);
+  siteLogo.hidden = !siteLogoUrl;
+  if (siteLogoUrl) siteLogo.src = siteLogoUrl;
+  else siteLogo.removeAttribute("src");
+
   document.title = `${data.profile.name} — Designer & Digital Creative`;
   document.querySelector('meta[name="description"]').content = data.profile.description;
   document.querySelector(".contact-email").href = `mailto:${data.profile.email}`;

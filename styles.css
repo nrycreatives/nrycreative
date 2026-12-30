@@ -32,6 +32,8 @@ button { color: inherit; }
 .site-header { position: sticky; z-index: 10; top: 0; border-bottom: 1px solid var(--line); background: var(--header-bg); backdrop-filter: blur(14px); }
 .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; }
 .wordmark { font: 800 24px/1 var(--display); letter-spacing: -.09em; }
+.wordmark-logo { display: inline-block; max-width: 76px; max-height: 40px; margin-right: 9px; object-fit: contain; letter-spacing: normal; vertical-align: middle; }
+.wordmark-logo[hidden] { display: none; }
 .wordmark-dot { color: var(--accent); }
 .nav-links { display: flex; align-items: center; gap: 30px; font-size: 13px; }
 .nav-links > a:not(.nav-cta) { position: relative; color: #242424; transition: color .2s ease; }

@@ -104,6 +104,7 @@ button { color: inherit; }
 .profile-image-dropzone:focus-within { outline: 1px solid var(--accent); outline-offset: 2px; }
 .profile-image-dropzone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .profile-image-preview { width: 78px; height: 96px; flex: 0 0 auto; object-fit: cover; }
+.profile-image-preview.profile-logo-preview { width: 128px; height: 64px; object-fit: contain; }
 .profile-image-preview[hidden] { display: none; }
 .profile-image-prompt { font-size: 11px; }
 .profile-image-clear { align-self: flex-start; }

@@ -207,9 +207,11 @@ app.put("/portfolio", async (context) => {
   if (!content.profile || typeof content.profile !== "object" || Array.isArray(content.profile)) {
     return context.json({ error: "Portfolio profile is missing or invalid." }, 400);
   }
-  if (typeof content.profile.photo === "undefined") content.profile.photo = "";
-  if (typeof content.profile.photo !== "string") {
-    return context.json({ error: "Profile photo must be a URL or uploaded image." }, 400);
+  for (const field of ["photo", "logo"]) {
+    if (typeof content.profile[field] === "undefined") content.profile[field] = "";
+    if (typeof content.profile[field] !== "string") {
+      return context.json({ error: `Profile ${field} must be a URL or uploaded image.` }, 400);
+    }
   }
 
   for (const project of projects) {
@@ -236,19 +238,22 @@ app.put("/portfolio", async (context) => {
     project.image = `${process.env.AWS_ENDPOINT_URL_S3}/projectimages/${key}`;
   }
 
-  if (content.profile.photo.startsWith("data:")) {
-    const match = content.profile.photo.match(/^data:(image\/(?:jpeg|png|webp|gif|avif));base64,([A-Za-z0-9+/]+={0,2})$/i);
+  for (const field of ["photo", "logo"]) {
+    const image = content.profile[field];
+    if (!image.startsWith("data:")) continue;
+    const label = field === "logo" ? "Header logo" : "Profile photo";
+    const match = image.match(/^data:(image\/(?:jpeg|png|webp|gif|avif));base64,([A-Za-z0-9+/]+={0,2})$/i);
     if (!match) {
-      return context.json({ error: "Profile photo must be a valid JPEG, PNG, WEBP, GIF, or AVIF image." }, 400);
+      return context.json({ error: `${label} must be a valid JPEG, PNG, WEBP, GIF, or AVIF image.` }, 400);
     }
     const contentType = match[1].toLowerCase();
     const body = Buffer.from(match[2], "base64");
     if (body.length > 5 * 1024 * 1024) {
-      return context.json({ error: "Profile photos must be 5 MB or smaller." }, 400);
+      return context.json({ error: `${label} must be 5 MB or smaller.` }, 400);
     }
     const extension = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
     const version = createHash("sha256").update(body).digest("hex");
-    const key = `profile/${version}.${extension}`;
+    const key = `${field === "logo" ? "logos" : "profile"}/${version}.${extension}`;
     await s3.send(new PutObjectCommand({
       Bucket: "projectimages",
       Key: key,
@@ -256,7 +261,7 @@ app.put("/portfolio", async (context) => {
       ContentType: contentType,
       CacheControl: "public, max-age=31536000, immutable"
     }));
-    content.profile.photo = `${process.env.AWS_ENDPOINT_URL_S3}/projectimages/${key}`;
+    content.profile[field] = `${process.env.AWS_ENDPOINT_URL_S3}/projectimages/${key}`;
   }
 
   await pool.query(

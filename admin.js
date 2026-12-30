@@ -23,7 +23,7 @@ const globalStatus = document.querySelector("#global-status");
 const navItems = document.querySelectorAll(".nav-item");
 const panelNames = {
   projects: ["YOUR WORK", "Projects"],
-  profile: ["YOUR PROFILE", "Profile photo & bio"],
+  profile: ["YOUR BRAND", "Branding & profile"],
   about: ["YOUR STORY", "About"],
   services: ["WHAT YOU OFFER", "Services"],
   approach: ["HOW YOU WORK", "Process"],
@@ -36,6 +36,7 @@ let portfolioLoadError = null;
 let activePanel = "projects";
 const pendingProjectImages = new WeakMap();
 const pendingProfileImages = new WeakMap();
+const pendingProfileLogoImages = new WeakMap();
 const maxImageBytes = 5 * 1024 * 1024;
 const targetImageBytes = 4.5 * 1024 * 1024;
 
@@ -191,9 +192,13 @@ function makeSettingsForm(fields, intro, options) {
   if (intro) form.append(make("p", "section-intro", intro));
 
   const grid = make("div", "field-grid");
+  if (options && options.headerLogo) {
+    form.dataset.profileLogo = data.profile.logo || "";
+    grid.append(profileImageField(form.dataset.profileLogo, "logo"));
+  }
   if (options && options.profileImage) {
     form.dataset.profilePhoto = data.profile.photo || "";
-    grid.append(profileImageField(form.dataset.profilePhoto));
+    grid.append(profileImageField(form.dataset.profilePhoto, "photo"));
   }
   fields.forEach((field) => {
     const [section, key] = field.path.split(".");
@@ -326,7 +331,7 @@ function renderSettings(panel) {
   const config = {
     profile: {
       fields: profileFields,
-      intro: "Upload your profile photo and edit the page title, short bio, availability, and location shown at the top of your portfolio.",
+      intro: "Upload a logo for the site header and your profile photo, then edit the page title, short bio, availability, and location shown on your portfolio.",
       extraFields: interfaceFields,
       extraHeading: "Navigation, contact form & small print"
     },
@@ -366,7 +371,8 @@ function renderSettings(panel) {
     section: panel,
     repeater: config.repeater,
     heading: config.heading,
-    profileImage: panel === "profile"
+    profileImage: panel === "profile",
+    headerLogo: panel === "profile"
   })];
   if (config.extraFields) {
     forms.push(makeSettingsForm(config.extraFields, null, { section: panel, heading: config.extraHeading }));
@@ -450,33 +456,40 @@ function projectImageField(image) {
   return wrapper;
 }
 
-function profileImageField(image) {
-  const wrapper = make("div", "field field-full profile-image-field");
-  const id = "profile-image-file";
-  const label = make("label", "", "Profile photo");
+function profileImageField(image, slot) {
+  const isLogo = slot === "logo";
+  const wrapper = make("div", `field field-full profile-image-field${isLogo ? " profile-logo-field" : ""}`);
+  const id = `profile-${slot}-file`;
+  const labelText = isLogo ? "Header logo" : "Profile photo";
+  const label = make("label", "", labelText);
   label.htmlFor = id;
 
   const dropzone = make("div", "profile-image-dropzone");
   dropzone.dataset.imageDropzone = "profile";
+  dropzone.dataset.imageSlot = slot;
   const preview = document.createElement("img");
-  preview.className = "profile-image-preview";
+  preview.className = `profile-image-preview${isLogo ? " profile-logo-preview" : ""}`;
+  preview.dataset.imageSlot = slot;
   preview.alt = "";
   preview.hidden = true;
-  const prompt = make("span", "profile-image-prompt", "Drop a photo here or click to choose one.");
+  const prompt = make("span", "profile-image-prompt", `Drop a ${isLogo ? "logo" : "photo"} here or click to choose one.`);
   const input = document.createElement("input");
   input.type = "file";
   input.id = id;
   input.accept = "image/jpeg,image/png,image/webp,image/gif,image/avif";
-  input.setAttribute("aria-label", "Choose your profile photo");
+  input.setAttribute("aria-label", `Choose your ${isLogo ? "header logo" : "profile photo"}`);
   input.dataset.profileImageFile = "true";
+  input.dataset.imageSlot = slot;
   dropzone.append(preview, prompt, input);
 
   const note = make("small", "", "JPEG, PNG, WEBP, GIF, or AVIF · 5 MB max. Oversized still images are optimized to WEBP; GIFs over 5 MB must be resized separately.");
-  const clearButton = make("button", "button button-secondary profile-image-clear", "Remove photo");
+  const clearButton = make("button", "button button-secondary profile-image-clear", `Remove ${isLogo ? "logo" : "photo"}`);
   clearButton.type = "button";
   clearButton.dataset.clearProfileImage = "true";
+  clearButton.dataset.imageSlot = slot;
   clearButton.hidden = !image;
   const status = make("small", "profile-image-status");
+  status.dataset.imageSlot = slot;
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
 
@@ -550,14 +563,15 @@ function readProjectImage(file, form) {
   });
 }
 
-function readProfileImage(file, form) {
+function readProfileImage(file, form, slot = "photo") {
+  const pendingImages = slot === "logo" ? pendingProfileLogoImages : pendingProfileImages;
   return selectImageForUpload(file, form, {
-    status: form.querySelector(".profile-image-status"),
-    input: form.querySelector("[data-profile-image-file]"),
-    preview: form.querySelector(".profile-image-preview"),
-    clearButton: form.querySelector("[data-clear-profile-image]"),
-    pendingImages: pendingProfileImages,
-    uploadLabel: "Photo"
+    status: form.querySelector(`.profile-image-status[data-image-slot="${slot}"]`),
+    input: form.querySelector(`[data-profile-image-file][data-image-slot="${slot}"]`),
+    preview: form.querySelector(`.profile-image-preview[data-image-slot="${slot}"]`),
+    clearButton: form.querySelector(`[data-clear-profile-image][data-image-slot="${slot}"]`),
+    pendingImages,
+    uploadLabel: slot === "logo" ? "Logo" : "Photo"
   });
 }
 
@@ -783,10 +797,14 @@ panelContent.addEventListener("submit", async (event) => {
     saveButton.disabled = true;
     try {
       if (isProfileForm) {
-        const selectedImage = pendingProfileImages.get(form);
-        nextData.profile.photo = selectedImage
-          ? await fileToDataUrl(selectedImage)
+        const selectedPhoto = pendingProfileImages.get(form);
+        const selectedLogo = pendingProfileLogoImages.get(form);
+        nextData.profile.photo = selectedPhoto
+          ? await fileToDataUrl(selectedPhoto)
           : form.dataset.profilePhoto || "";
+        nextData.profile.logo = selectedLogo
+          ? await fileToDataUrl(selectedLogo)
+          : form.dataset.profileLogo || "";
       }
       const saved = await persist(nextData, "Changes saved to Neon.");
       if (saved) {
@@ -794,22 +812,28 @@ panelContent.addEventListener("submit", async (event) => {
         if (status) status.textContent = "Saved.";
         if (isProfileForm) {
           pendingProfileImages.delete(form);
-          const preview = form.querySelector(".profile-image-preview");
-          if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
-          delete preview.dataset.objectUrl;
-          const imageUrl = getProjectImageUrl(data.profile.photo);
-          preview.hidden = !imageUrl;
-          if (imageUrl) preview.src = imageUrl;
-          else preview.removeAttribute("src");
-          form.dataset.profilePhoto = data.profile.photo || "";
-          form.querySelector("[data-clear-profile-image]").hidden = !imageUrl;
-          form.querySelector(".profile-image-status").textContent = imageUrl ? "Photo saved to Neon." : "No profile photo selected.";
+          pendingProfileLogoImages.delete(form);
+          [
+            { slot: "photo", field: "photo", label: "Photo", pending: pendingProfileImages },
+            { slot: "logo", field: "logo", label: "Logo", pending: pendingProfileLogoImages }
+          ].forEach(({ slot, field, label, pending }) => {
+            const preview = form.querySelector(`.profile-image-preview[data-image-slot="${slot}"]`);
+            if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+            delete preview.dataset.objectUrl;
+            const imageUrl = getProjectImageUrl(data.profile[field]);
+            preview.hidden = !imageUrl;
+            if (imageUrl) preview.src = imageUrl;
+            else preview.removeAttribute("src");
+            form.dataset[slot === "logo" ? "profileLogo" : "profilePhoto"] = data.profile[field] || "";
+            form.querySelector(`[data-clear-profile-image][data-image-slot="${slot}"]`).hidden = !imageUrl;
+            form.querySelector(`.profile-image-status[data-image-slot="${slot}"]`).textContent =
+              imageUrl ? `${label} saved to Neon.` : `No ${label.toLowerCase()} selected.`;
+            pending.delete(form);
+          });
         }
       }
     } catch (error) {
-      setStatus(`Could not save profile photo: ${error.message}`, true);
-      const imageStatus = form.querySelector(".profile-image-status");
-      if (imageStatus) imageStatus.textContent = error.message;
+      setStatus(`Could not save profile images: ${error.message}`, true);
     } finally {
       saveButton.disabled = false;
     }
@@ -879,16 +903,20 @@ panelContent.addEventListener("click", async (event) => {
 
   if (button.dataset.clearProfileImage) {
     const form = button.closest(".settings-form");
-    form.dataset.profilePhoto = "";
-    pendingProfileImages.delete(form);
-    const preview = form.querySelector(".profile-image-preview");
+    const slot = button.dataset.imageSlot || "photo";
+    const isLogo = slot === "logo";
+    form.dataset[isLogo ? "profileLogo" : "profilePhoto"] = "";
+    const pendingImages = isLogo ? pendingProfileLogoImages : pendingProfileImages;
+    pendingImages.delete(form);
+    const preview = form.querySelector(`.profile-image-preview[data-image-slot="${slot}"]`);
     if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
     delete preview.dataset.objectUrl;
     preview.removeAttribute("src");
     preview.hidden = true;
     button.hidden = true;
-    form.querySelector(".profile-image-status").textContent = "Photo removed. Save changes to keep this change.";
-    setStatus("Photo removed. Save changes to keep this change.", false);
+    const status = form.querySelector(`.profile-image-status[data-image-slot="${slot}"]`);
+    status.textContent = `${isLogo ? "Logo" : "Photo"} removed. Save changes to keep this change.`;
+    setStatus(status.textContent, false);
     return;
   }
 
@@ -971,7 +999,7 @@ panelContent.addEventListener("change", async (event) => {
   if (!(input instanceof HTMLInputElement)) return;
   if (input.matches("[data-profile-image-file]")) {
     const file = input.files && input.files[0];
-    if (file) await readProfileImage(file, input.closest(".settings-form"));
+    if (file) await readProfileImage(file, input.closest(".settings-form"), input.dataset.imageSlot || "photo");
     return;
   }
   if (input.matches("[data-project-image-file]")) {
@@ -1016,7 +1044,7 @@ panelContent.addEventListener("drop", async (event) => {
   const file = event.dataTransfer.files && event.dataTransfer.files[0];
   if (file) {
     if (dropzone.dataset.imageDropzone === "profile") {
-      await readProfileImage(file, dropzone.closest(".settings-form"));
+      await readProfileImage(file, dropzone.closest(".settings-form"), dropzone.dataset.imageSlot || "photo");
     } else {
       await readProjectImage(file, dropzone.closest(".project-edit-form"));
     }
