@@ -60,7 +60,7 @@ function setContent(data) {
 
   const profilePhoto = document.querySelector("#profile-photo");
   const profilePhotoPlaceholder = document.querySelector("#profile-photo-placeholder");
-  const profilePhotoUrl = safeUrl(data.profile.photo);
+  const profilePhotoUrl = safeImageUrl(data.profile.photo);
   profilePhoto.alt = `Portrait of ${data.profile.name}`;
   profilePhoto.hidden = !profilePhotoUrl;
   profilePhotoPlaceholder.hidden = Boolean(profilePhotoUrl);
@@ -69,7 +69,7 @@ function setContent(data) {
   else profilePhoto.removeAttribute("src");
 
   const siteLogo = document.querySelector("#site-logo");
-  const siteLogoUrl = safeUrl(data.profile.logo);
+  const siteLogoUrl = safeImageUrl(data.profile.logo);
   siteLogo.hidden = !siteLogoUrl;
   if (siteLogoUrl) siteLogo.src = siteLogoUrl;
   else siteLogo.removeAttribute("src");
@@ -359,7 +359,7 @@ function makeProjectDetailArtwork(project) {
 }
 
 function addProjectArtworkContent(visual, project, detail) {
-  const image = safeProjectImage(project.image);
+  const image = safeImageUrl(project.image);
   if (image) {
     visual.classList.add("visual-image");
     if (detail) {
@@ -397,7 +397,7 @@ function addProjectArtworkContent(visual, project, detail) {
   }
 }
 
-function safeProjectImage(value) {
+function safeImageUrl(value) {
   if (/^data:image\/(?:jpeg|png|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(value || "")) return value;
   return safeUrl(value);
 }
