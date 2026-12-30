@@ -207,10 +207,12 @@ app.put("/portfolio", async (context) => {
   if (!content.profile || typeof content.profile !== "object" || Array.isArray(content.profile)) {
     return context.json({ error: "Portfolio profile is missing or invalid." }, 400);
   }
-  for (const field of ["photo", "logo"]) {
+  for (const field of ["photo", "logo", "phone"]) {
     if (typeof content.profile[field] === "undefined") content.profile[field] = "";
     if (typeof content.profile[field] !== "string") {
-      return context.json({ error: `Profile ${field} must be a URL or uploaded image.` }, 400);
+      const label = field === "logo" ? "Header logo" : field === "phone" ? "Telephone number" : "Profile photo";
+      const requirement = field === "phone" ? "a string" : "a URL or uploaded image";
+      return context.json({ error: `${label} must be ${requirement}.` }, 400);
     }
   }
 

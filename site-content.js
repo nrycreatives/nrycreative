@@ -6,6 +6,7 @@
     profile: {
       name: "Henry",
       email: "hello@henry.design",
+      phone: "",
       description: "Independent designer and digital creative building thoughtful brands and digital experiences.",
       availability: "Available for select projects",
       photo: "",
@@ -119,13 +120,14 @@
     }
     if (typeof value.profile.photo === "undefined") value.profile.photo = "";
     if (typeof value.profile.logo === "undefined") value.profile.logo = "";
+    if (typeof value.profile.phone === "undefined") value.profile.phone = "";
 
     if (!Array.isArray(value.work.projects) || !Array.isArray(value.services.items) || !Array.isArray(value.approach.steps)) {
       throw new Error("Projects, services, and process steps must be lists.");
     }
 
     const stringFields = {
-      profile: ["name", "email", "description", "availability", "photo", "logo", "heroIntro", "heroFirst", "heroSecond", "heroHighlight", "heroLast", "location", "footerLineOne", "footerLineTwo", "navWork", "navAbout", "navServices", "navContact", "navCta", "scrollPrompt", "exploreWorkLabel", "backToTopLabel", "formNameLabel", "formNamePlaceholder", "formEmailLabel", "formEmailPlaceholder", "formMessageLabel", "formMessagePlaceholder", "formSubmitLabel", "formHint", "emailLinkLabel", "instagramLabel", "linkedinLabel", "footerCredit", "instagram", "linkedin"],
+      profile: ["name", "email", "phone", "description", "availability", "photo", "logo", "heroIntro", "heroFirst", "heroSecond", "heroHighlight", "heroLast", "location", "footerLineOne", "footerLineTwo", "navWork", "navAbout", "navServices", "navContact", "navCta", "scrollPrompt", "exploreWorkLabel", "backToTopLabel", "formNameLabel", "formNamePlaceholder", "formEmailLabel", "formEmailPlaceholder", "formMessageLabel", "formMessagePlaceholder", "formSubmitLabel", "formHint", "emailLinkLabel", "instagramLabel", "linkedinLabel", "footerCredit", "instagram", "linkedin"],
       work: ["eyebrow", "title", "note", "allLabel", "emptyLabel"],
       about: ["eyebrow", "titleFirst", "titleSecond", "paragraphOne", "paragraphTwo", "linkText"],
       services: ["eyebrow", "titleFirst", "titleSecond", "note"],

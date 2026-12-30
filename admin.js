@@ -253,7 +253,6 @@ const profileFields = [
   { path: "profile.email", label: "Contact email", type: "email" },
   { path: "profile.description", label: "Search and share description", type: "textarea", full: true, rows: 2 },
   { path: "profile.availability", label: "Availability note" },
-  { path: "profile.location", label: "Location line" },
   { path: "profile.heroFirst", label: "Hero headline — first line" },
   { path: "profile.heroSecond", label: "Hero headline — second line" },
   { path: "profile.heroHighlight", label: "Hero highlighted word" },
@@ -320,6 +319,8 @@ const contactFields = [
   { path: "contact.titleFirst", label: "Heading — first line" },
   { path: "contact.highlight", label: "Highlighted heading" },
   { path: "contact.description", label: "Contact introduction", type: "textarea", full: true },
+  { path: "profile.location", label: "Contact location", help: "Shown in the website's Contact section." },
+  { path: "profile.phone", label: "Telephone number", type: "tel", placeholder: "+1 (555) 123-4567", help: "Optional. Shown as a tap-to-call link." },
   { path: "profile.footerLineOne", label: "Footer bio — first line" },
   { path: "profile.footerLineTwo", label: "Footer bio — second line" },
   { path: "contact.footerNote", label: "Footer closing note", full: true },
@@ -331,7 +332,7 @@ function renderSettings(panel) {
   const config = {
     profile: {
       fields: profileFields,
-      intro: "Upload a logo for the site header and your profile photo, then edit the page title, short bio, availability, and location shown on your portfolio.",
+      intro: "Upload a logo for the site header and your profile photo, then edit the page title, short bio, and availability shown on your portfolio.",
       extraFields: interfaceFields,
       extraHeading: "Navigation, contact form & small print"
     },
@@ -364,7 +365,7 @@ function renderSettings(panel) {
     },
     contact: {
       fields: contactFields,
-      intro: "Keep your contact details and footer links current. The contact email is also used by the portfolio contact form."
+      intro: "Update the email, telephone number, and location shown in this contact section, along with your footer links. The contact email is also used by the portfolio contact form."
     }
   }[panel];
   const forms = [makeSettingsForm(config.fields, config.intro, {

@@ -78,6 +78,15 @@ function setContent(data) {
   document.querySelector('meta[name="description"]').content = data.profile.description;
   document.querySelector(".contact-email").href = `mailto:${data.profile.email}`;
   document.querySelector(".contact-form").dataset.recipient = data.profile.email;
+  const phone = data.profile.phone.trim();
+  const phoneLink = document.querySelector("#contact-phone");
+  const phoneHref = /^\+?[\d\s().-]+$/.test(phone) && /\d/.test(phone)
+    ? `tel:${phone.replace(/[^\d+]/g, "")}`
+    : "";
+  phoneLink.hidden = !phoneHref;
+  if (phoneHref) phoneLink.href = phoneHref;
+  else phoneLink.removeAttribute("href");
+  document.querySelector("#contact-location").hidden = !data.profile.location.trim();
 }
 
 function safeUrl(value) {
