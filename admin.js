@@ -607,14 +607,21 @@ function renderProjects() {
       projectField("Year", "year", project.year),
       projectField("Categories (comma-separated)", "categories", project.categories, "text", true, "These categories also generate the filters on your public work page."),
       projectField("Short description", "summary", project.summary, "text", true),
+      projectImageField(project.image)
+    );
+
+    const advancedFields = make("details", "project-advanced-settings");
+    advancedFields.append(make("summary", "", "Optional display details"));
+    const advancedGrid = make("div", "project-field-grid");
+    advancedGrid.append(
       projectField("Artwork style", "visual", project.visual, "select"),
       projectField("Artwork headline", "headline", project.headline, "textarea", true),
       projectField("Artwork caption", "badge", project.badge),
       projectField("Artwork tagline", "tagline", project.tagline),
-      projectField("Project link (optional)", "link", project.link, "url", true, "Leave blank to link this project to your contact section."),
-      projectImageField(project.image)
+      projectField("Project link (optional)", "link", project.link, "url", true, "Leave blank to link this project to your contact section.")
     );
-    form.append(grid);
+    advancedFields.append(advancedGrid);
+    form.append(grid, advancedFields);
 
     const actions = make("div", "project-actions");
     const saveButton = make("button", "button", "Save project");
@@ -644,7 +651,7 @@ function renderProjects() {
     list.append(details);
   });
   panelContent.replaceChildren(
-    make("p", "section-intro", "Add, edit, reorder, or remove projects. Category labels become the public work filters. Upload an image or use one of the built-in artwork styles."),
+    make("p", "section-intro", "Add the title, year, categories, description, and image first. Open Optional display details only when you want to customize the artwork or add a project link."),
     makeSettingsForm(workFields, "Edit the work section heading, introduction, and empty-filter message.", { section: "work", heading: "Work section copy" }),
     toolbar,
     list

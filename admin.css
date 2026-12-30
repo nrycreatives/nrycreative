@@ -77,15 +77,21 @@ button { color: inherit; }
 .project-count { color: var(--muted); font: 12px var(--sans); }
 .project-list { display: grid; gap: 12px; }
 .project-editor { border: 1px solid var(--line); background: var(--panel); }
-.project-editor summary { display: flex; align-items: center; gap: 13px; min-height: 66px; padding: 0 16px; cursor: pointer; list-style: none; }
-.project-editor summary::-webkit-details-marker { display: none; }
-.project-editor summary::before { content: "+"; color: var(--accent); font: 18px var(--sans); }
-.project-editor[open] summary::before { content: "−"; }
+.project-editor > summary { display: flex; align-items: center; gap: 13px; min-height: 66px; padding: 0 16px; cursor: pointer; list-style: none; }
+.project-editor > summary::-webkit-details-marker { display: none; }
+.project-editor > summary::before { content: "+"; color: var(--accent); font: 18px var(--sans); }
+.project-editor[open] > summary::before { content: "−"; }
 .project-summary-copy { display: flex; flex-direction: column; gap: 3px; }
 .project-summary-copy strong { font-size: 12px; font-weight: 500; }
 .project-summary-copy small { color: var(--muted); font-size: 10px; }
 .project-edit-form { padding: 0 17px 19px; }
 .project-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 4px; }
+.project-advanced-settings { margin-top: 14px; border-top: 1px solid var(--line); }
+.project-advanced-settings > summary { display: flex; align-items: center; min-height: 42px; padding-top: 8px; color: var(--muted); font-size: 11px; cursor: pointer; list-style: none; }
+.project-advanced-settings > summary::-webkit-details-marker { display: none; }
+.project-advanced-settings > summary::after { margin-left: auto; color: var(--accent); content: "+"; font: 18px var(--sans); }
+.project-advanced-settings[open] > summary::after { content: "−"; }
+.project-advanced-settings .project-field-grid { padding-top: 10px; }
 .project-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .project-field.full { grid-column: 1 / -1; }
 .project-field textarea { min-height: 70px; }
