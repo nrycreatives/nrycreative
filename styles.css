@@ -318,13 +318,14 @@ h1, h2, h3, p { margin-top: 0; }
 
 @media (max-width: 540px) {
   .container { width: calc(100% - 40px); }
-  .nav { gap: 8px; }
-  .wordmark { display: flex; align-items: center; font-size: clamp(17px, 4.8vw, 19px); white-space: nowrap; }
-  .wordmark-logo { width: 32px; height: 32px; margin-right: 6px; }
+  .nav { min-height: 64px; gap: 8px; }
+  .wordmark { display: flex; align-items: center; font-size: clamp(16px, 4.4vw, 18px); letter-spacing: -.055em; white-space: nowrap; }
+  .wordmark-logo { width: 28px; height: 28px; margin-right: 8px; }
   .visitor-notifications { margin-left: auto; }
   .theme-toggle { width: 36px; padding: 0; }
   .theme-toggle [data-theme-label] { display: none; }
   .menu-toggle { width: 38px; height: 38px; }
+  .project-search-row { margin-top: 8px; }
   .section-pad { padding-block: 76px; }
   .work-section.section-pad { padding-top: 8px; padding-bottom: 60px; }
   .hero { padding-top: 23px; padding-bottom: 8px; }
@@ -360,8 +361,8 @@ h1, h2, h3, p { margin-top: 0; }
   .footer-bottom > span:last-child { display: none; }
 }
 
-@media (max-width: 400px) {
-  .nav { min-height: 88px; flex-wrap: wrap; align-content: center; padding-block: 8px; }
+@media (max-width: 380px) {
+  .nav { min-height: 84px; flex-wrap: wrap; align-content: center; padding-block: 4px; }
   .wordmark { flex: 0 0 100%; }
 }
 
