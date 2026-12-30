@@ -1,6 +1,7 @@
 import {
   auth,
   hasAdminAccess,
+  loadAdminNotifications,
   loadPortfolioContent,
   onAuthStateChanged,
   savePortfolioContent,
@@ -23,6 +24,7 @@ const globalStatus = document.querySelector("#global-status");
 const navItems = document.querySelectorAll(".nav-item");
 const panelNames = {
   projects: ["YOUR WORK", "Projects"],
+  notifications: ["RECENT ACTIVITY", "Notifications"],
   profile: ["YOUR BRAND", "Branding & profile"],
   about: ["YOUR STORY", "About"],
   services: ["WHAT YOU OFFER", "Services"],
@@ -683,6 +685,66 @@ function renderBackup() {
   panelContent.replaceChildren(section);
 }
 
+function renderNotifications() {
+  const section = make("section", "activity-panel");
+  section.append(make("p", "section-intro", "See recent project likes, visitor comments, and newly added projects in one place."));
+  const toolbar = make("div", "activity-toolbar");
+  const status = make("span", "inline-status");
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const refreshButton = make("button", "button button-secondary", "Refresh activity");
+  refreshButton.type = "button";
+  const list = make("div", "notification-list");
+  toolbar.append(status, refreshButton);
+  section.append(toolbar, list);
+  panelContent.replaceChildren(section);
+
+  async function refresh() {
+    refreshButton.disabled = true;
+    status.textContent = "Loading recent activity…";
+    try {
+      const result = await loadAdminNotifications();
+      if (!panelContent.contains(list)) return;
+      list.replaceChildren();
+      if (!result.notifications.length) {
+        list.append(make("div", "empty-state", "No likes, comments, or new projects yet."));
+        status.textContent = "You're up to date.";
+        return;
+      }
+
+      result.notifications.forEach((item) => {
+        const card = make("article", `notification-card notification-${item.type}`);
+        const header = make("div", "notification-header");
+        const label = item.type === "like" ? "LIKE" : item.type === "comment" ? "COMMENT" : "NEW PROJECT";
+        const date = new Date(item.createdAt);
+        header.append(make("span", "notification-kind", label));
+        const time = make("time", "", Number.isNaN(date.getTime()) ? "" : date.toLocaleString());
+        if (!Number.isNaN(date.getTime())) time.dateTime = date.toISOString();
+        header.append(time);
+
+        const title = item.projectTitle || "Untitled project";
+        let summary;
+        if (item.type === "like") summary = `A visitor liked “${title}”.`;
+        else if (item.type === "project") summary = `New project added: “${title}”.`;
+        else summary = `${item.displayName || "A visitor"} commented on “${title}”.`;
+        card.append(header, make("p", "notification-summary", summary));
+        if (item.type === "comment" && item.message) card.append(make("p", "notification-message", item.message));
+        list.append(card);
+      });
+      status.textContent = `${result.notifications.length} recent update${result.notifications.length === 1 ? "" : "s"}.`;
+    } catch (error) {
+      if (!panelContent.contains(list)) return;
+      list.replaceChildren(make("div", "empty-state", `Could not load notifications: ${error.message}`));
+      status.textContent = "Activity could not be loaded.";
+    } finally {
+      refreshButton.disabled = false;
+    }
+  }
+
+  refreshButton.addEventListener("click", refresh);
+  refresh();
+}
+
 function renderPanel(panel) {
   activePanel = panel;
   const names = panelNames[panel];
@@ -740,6 +802,7 @@ function renderPanel(panel) {
     return;
   }
   if (panel === "projects") renderProjects();
+  else if (panel === "notifications") renderNotifications();
   else if (panel === "backup") renderBackup();
   else renderSettings(panel);
 }

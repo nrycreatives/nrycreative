@@ -104,3 +104,20 @@ export async function savePortfolioContent(value) {
   cachePortfolioContent(saved);
   return saved;
 }
+
+export async function loadAdminNotifications() {
+  if (!auth.currentUser) throw new Error("Sign in before viewing notifications.");
+  const idToken = await auth.currentUser.getIdToken();
+  const response = await fetch(`${neonProjectsUrl}/admin/notifications`, {
+    headers: { Authorization: `Bearer ${idToken}`, Accept: "application/json" }
+  });
+  if (!response.ok) {
+    let message = `Neon project storage returned HTTP ${response.status}.`;
+    try {
+      const body = await response.json();
+      if (body.error) message = body.error;
+    } catch {}
+    throw new Error(message);
+  }
+  return response.json();
+}

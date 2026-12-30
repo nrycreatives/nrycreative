@@ -128,6 +128,14 @@ button { color: inherit; }
 .reset-card { margin-top: 24px; border-color: rgba(255, 119, 105, .3); }
 .reset-card .button { margin-top: 5px; }
 .empty-state { padding: 28px; border: 1px dashed var(--line); color: var(--muted); font-size: 12px; text-align: center; }
+.activity-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: -8px 0 17px; }
+.notification-list { display: grid; gap: 10px; }
+.notification-card { padding: 16px 18px; border: 1px solid var(--line); background: var(--panel); }
+.notification-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.notification-kind { color: var(--accent); font: 9px var(--mono); letter-spacing: .08em; }
+.notification-header time { color: var(--muted); font: 9px var(--mono); text-align: right; }
+.notification-summary { margin: 10px 0 0; font-size: 12px; }
+.notification-message { margin: 8px 0 0; padding-left: 10px; border-left: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
 @media (max-width: 850px) {

@@ -33,7 +33,7 @@ app.use("*", async (context, next) => {
 
 app.get("/", (context) => context.json({
   service: "Portfolio project storage",
-  routes: ["GET /portfolio", "GET /admin/status", "PUT /portfolio"]
+  routes: ["GET /portfolio", "GET /admin/status", "GET /admin/notifications", "PUT /portfolio"]
 }));
 
 app.get("/admin/status", async (context) => {
@@ -42,6 +42,46 @@ app.get("/admin/status", async (context) => {
     return context.json({ error: authError.message }, authError.status);
   }
   return context.json({ authorized: true });
+});
+
+app.get("/admin/notifications", async (context) => {
+  const authError = await requireFirebaseAdmin(context.req.raw);
+  if (authError) return context.json({ error: authError.message }, authError.status);
+
+  const [portfolioResult, likesResult, commentsResult] = await Promise.all([
+    pool.query("SELECT content FROM portfolio_content WHERE id = 'current'"),
+    pool.query("SELECT project_id, created_at FROM project_likes ORDER BY created_at DESC LIMIT 100"),
+    pool.query("SELECT project_id, display_name, message, created_at FROM project_comments ORDER BY created_at DESC LIMIT 100")
+  ]);
+  const projects = portfolioResult.rows[0]?.content?.work?.projects || [];
+  const projectsById = new Map(projects.map((project) => [project.id, project]));
+  const notifications = [];
+
+  likesResult.rows.forEach((like) => {
+    const project = projectsById.get(like.project_id);
+    if (!project) return;
+    notifications.push({ type: "like", projectId: like.project_id, projectTitle: project.title, createdAt: like.created_at });
+  });
+  commentsResult.rows.forEach((comment) => {
+    const project = projectsById.get(comment.project_id);
+    if (!project) return;
+    notifications.push({
+      type: "comment",
+      projectId: comment.project_id,
+      projectTitle: project.title,
+      displayName: comment.display_name,
+      message: comment.message,
+      createdAt: comment.created_at
+    });
+  });
+  projects.forEach((project) => {
+    const createdAt = Date.parse(project.createdAt || "");
+    if (!Number.isFinite(createdAt)) return;
+    notifications.push({ type: "project", projectId: project.id, projectTitle: project.title, createdAt: new Date(createdAt).toISOString() });
+  });
+
+  notifications.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  return context.json({ notifications: notifications.slice(0, 100) });
 });
 
 app.get("/portfolio", async (context) => {
