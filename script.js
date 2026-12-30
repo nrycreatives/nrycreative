@@ -13,11 +13,18 @@ const filterToggle = document.querySelector("#project-filter-toggle");
 const projectPage = document.querySelector("#project-page");
 const neonProjectsUrl = "https://br-snowy-thunder-blz204d0-projects.compute.c-17.us-east-1.aws.neon.tech";
 const interactionVisitorKey = "henry-project-visitor-id";
+const visitorNotificationsSeenKey = "henry-portfolio-notifications-seen-v1";
+const visitorNotifications = document.querySelector("#visitor-notifications");
+const visitorNotificationToggle = document.querySelector("#visitor-notification-toggle");
+const visitorNotificationPanel = document.querySelector("#visitor-notification-panel");
+const visitorNotificationCount = document.querySelector("#visitor-notification-count");
+const visitorNotificationList = document.querySelector("#visitor-notification-list");
 let revealObserver = null;
 let portfolioData = window.PortfolioContent.load();
 let interactionVisitorId;
 let projectInteractionsRequest;
 let activeProjectFilter = "all";
+let visitorUpdates = [];
 
 function closeMenu() {
   if (!menuToggle || !navLinks) return;
@@ -39,8 +46,101 @@ if (menuToggle && navLinks) {
   });
 }
 
+function closeVisitorNotifications() {
+  if (!visitorNotificationToggle || !visitorNotificationPanel) return;
+  visitorNotificationToggle.setAttribute("aria-expanded", "false");
+  visitorNotificationPanel.hidden = true;
+}
+
+if (visitorNotifications && visitorNotificationToggle && visitorNotificationPanel && visitorNotificationList) {
+  visitorNotificationToggle.addEventListener("click", () => {
+    const opening = visitorNotificationPanel.hidden;
+    visitorNotificationPanel.hidden = !opening;
+    visitorNotificationToggle.setAttribute("aria-expanded", String(opening));
+    if (opening) markVisitorUpdatesSeen();
+  });
+  visitorNotificationList.addEventListener("click", (event) => {
+    if (event.target.closest("a")) closeVisitorNotifications();
+  });
+  document.addEventListener("click", (event) => {
+    if (!visitorNotifications.contains(event.target)) closeVisitorNotifications();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeVisitorNotifications();
+  });
+}
+
 function getPath(source, path) {
   return path.split(".").reduce((value, key) => value[key], source);
+}
+
+function getVisitorUpdates(data) {
+  const updates = [];
+  const addUpdate = (type, item) => {
+    const createdAt = new Date(item.createdAt || "");
+    if (!item.id || !Number.isFinite(createdAt.getTime())) return;
+    updates.push({
+      key: `${type}:${item.id}:${createdAt.toISOString()}`,
+      type,
+      title: item.title || (type === "project" ? "New project" : "New service"),
+      href: type === "project" ? `#project/${encodeURIComponent(item.id)}` : "#services",
+      createdAt
+    });
+  };
+  data.work.projects.forEach((project) => addUpdate("project", project));
+  data.services.items.forEach((service) => addUpdate("service", service));
+  return updates.sort((a, b) => b.createdAt - a.createdAt).slice(0, 20);
+}
+
+function getSeenVisitorUpdateKeys() {
+  try {
+    const stored = window.localStorage.getItem(visitorNotificationsSeenKey);
+    const parsed = stored ? JSON.parse(stored) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((key) => typeof key === "string") : []);
+  } catch (error) {
+    console.warn("Could not read which portfolio updates were seen.", error);
+    return new Set();
+  }
+}
+
+function markVisitorUpdatesSeen() {
+  const seen = getSeenVisitorUpdateKeys();
+  visitorUpdates.forEach((update) => seen.add(update.key));
+  try {
+    window.localStorage.setItem(visitorNotificationsSeenKey, JSON.stringify(Array.from(seen).slice(-100)));
+  } catch (error) {
+    console.warn("Could not save seen portfolio updates.", error);
+  }
+  renderVisitorNotifications(portfolioData);
+}
+
+function renderVisitorNotifications(data) {
+  if (!visitorNotificationToggle || !visitorNotificationPanel || !visitorNotificationCount || !visitorNotificationList) return;
+  visitorUpdates = getVisitorUpdates(data);
+  const seen = getSeenVisitorUpdateKeys();
+  const unreadCount = visitorUpdates.filter((update) => !seen.has(update.key)).length;
+  visitorNotificationCount.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+  visitorNotificationCount.hidden = unreadCount === 0;
+  visitorNotificationToggle.setAttribute("aria-label", unreadCount
+    ? `Portfolio updates, ${unreadCount} new`
+    : "Portfolio updates");
+  visitorNotificationList.replaceChildren();
+
+  if (!visitorUpdates.length) {
+    visitorNotificationList.append(makeElement("p", "visitor-notification-empty", "No new project or service updates yet."));
+    return;
+  }
+
+  visitorUpdates.forEach((update) => {
+    const link = makeElement("a", `visitor-notification-item${seen.has(update.key) ? "" : " is-unread"}`);
+    link.href = update.href;
+    const heading = makeElement("span", "visitor-notification-title", update.title);
+    const kind = makeElement("span", "visitor-notification-kind", update.type === "project" ? "NEW PROJECT" : "NEW SERVICE");
+    const date = makeElement("time", "visitor-notification-date", update.createdAt.toLocaleDateString());
+    date.dateTime = update.createdAt.toISOString();
+    link.append(kind, heading, date);
+    visitorNotificationList.append(link);
+  });
 }
 
 function setContent(data) {
@@ -87,6 +187,7 @@ function setContent(data) {
   if (phoneHref) phoneLink.href = phoneHref;
   else phoneLink.removeAttribute("href");
   document.querySelector("#contact-location").hidden = !data.profile.location.trim();
+  renderVisitorNotifications(data);
 }
 
 function safeUrl(value) {
@@ -301,6 +402,18 @@ function createProjectInteractions(project, interactionsRequest, visitorId) {
       }
     } catch (error) {
       if (error.name !== "AbortError") status.textContent = error.message || "Could not share this project.";
+      return;
+    }
+
+    try {
+      await requestProjectInteraction(`/projects/${encodeURIComponent(project.id)}/share`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visitorId })
+      });
+    } catch (error) {
+      console.error(`Could not record sharing for ${project.title}.`, error);
+      status.textContent = "Shared, but the activity could not be recorded.";
     }
   });
 

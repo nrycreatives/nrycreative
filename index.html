@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="site-content.js"></script>
   <script type="module" src="script.js"></script>
-</head>
+</head>ctio
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
@@ -30,6 +30,16 @@
         <a href="#approach">Process</a>
         <a href="#contact" data-content="profile.navContact">Contact</a>
         <a class="nav-cta" href="#contact"><span data-content="profile.navCta">Let’s talk</span><span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="visitor-notifications" id="visitor-notifications">
+        <button class="visitor-notification-toggle" id="visitor-notification-toggle" type="button" aria-label="Portfolio updates" aria-controls="visitor-notification-panel" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          <span class="visitor-notification-count" id="visitor-notification-count" hidden></span>
+        </button>
+        <section class="visitor-notification-panel" id="visitor-notification-panel" aria-label="New portfolio updates" hidden>
+          <h2>What’s new</h2>
+          <div class="visitor-notification-list" id="visitor-notification-list"></div>
+        </section>
       </div>
       <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
         <span aria-hidden="true" data-theme-icon>☾</span><span data-theme-label>Dark mode</span>

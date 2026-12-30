@@ -687,7 +687,7 @@ function renderBackup() {
 
 function renderNotifications() {
   const section = make("section", "activity-panel");
-  section.append(make("p", "section-intro", "See recent project likes, visitor comments, and newly added projects in one place."));
+  section.append(make("p", "section-intro", "See recent project likes, visitor comments and shares, plus newly added projects and services."));
   const toolbar = make("div", "activity-toolbar");
   const status = make("span", "inline-status");
   status.setAttribute("role", "status");
@@ -707,7 +707,7 @@ function renderNotifications() {
       if (!panelContent.contains(list)) return;
       list.replaceChildren();
       if (!result.notifications.length) {
-        list.append(make("div", "empty-state", "No likes, comments, or new projects yet."));
+        list.append(make("div", "empty-state", "No likes, comments, shares, or new projects and services yet."));
         status.textContent = "You're up to date.";
         return;
       }
@@ -715,17 +715,25 @@ function renderNotifications() {
       result.notifications.forEach((item) => {
         const card = make("article", `notification-card notification-${item.type}`);
         const header = make("div", "notification-header");
-        const label = item.type === "like" ? "LIKE" : item.type === "comment" ? "COMMENT" : "NEW PROJECT";
+        const labels = {
+          like: "LIKE",
+          comment: "COMMENT",
+          share: "SHARE",
+          project: "NEW PROJECT",
+          service: "NEW SERVICE"
+        };
         const date = new Date(item.createdAt);
-        header.append(make("span", "notification-kind", label));
+        header.append(make("span", "notification-kind", labels[item.type] || "ACTIVITY"));
         const time = make("time", "", Number.isNaN(date.getTime()) ? "" : date.toLocaleString());
         if (!Number.isNaN(date.getTime())) time.dateTime = date.toISOString();
         header.append(time);
 
-        const title = item.projectTitle || "Untitled project";
+        const title = item.projectTitle || item.serviceTitle || "Untitled item";
         let summary;
         if (item.type === "like") summary = `A visitor liked “${title}”.`;
+        else if (item.type === "share") summary = `A visitor shared “${title}”.`;
         else if (item.type === "project") summary = `New project added: “${title}”.`;
+        else if (item.type === "service") summary = `New service added: “${title}”.`;
         else summary = `${item.displayName || "A visitor"} commented on “${title}”.`;
         card.append(header, make("p", "notification-summary", summary));
         if (item.type === "comment" && item.message) card.append(make("p", "notification-message", item.message));
@@ -1018,7 +1026,13 @@ panelContent.addEventListener("click", async (event) => {
     const [section, key] = button.dataset.addArray.split(".");
     const isService = section === "services";
     nextData[section][key].push(isService
-      ? { title: "New service", description: "Describe this service.", icon: "✳" }
+      ? {
+          id: `service-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          title: "New service",
+          description: "Describe this service.",
+          icon: "✳"
+        }
       : { title: "New step", description: "Describe this step." });
     if (await persist(nextData, "Item added. Edit the new entry and save.")) renderSettings(activePanel);
     return;

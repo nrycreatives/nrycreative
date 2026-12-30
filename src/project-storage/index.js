@@ -33,7 +33,7 @@ app.use("*", async (context, next) => {
 
 app.get("/", (context) => context.json({
   service: "Portfolio project storage",
-  routes: ["GET /portfolio", "GET /admin/status", "GET /admin/notifications", "PUT /portfolio"]
+  routes: ["GET /portfolio", "GET /admin/status", "GET /admin/notifications", "POST /projects/:projectId/share", "PUT /portfolio"]
 }));
 
 app.get("/admin/status", async (context) => {
@@ -48,10 +48,11 @@ app.get("/admin/notifications", async (context) => {
   const authError = await requireFirebaseAdmin(context.req.raw);
   if (authError) return context.json({ error: authError.message }, authError.status);
 
-  const [portfolioResult, likesResult, commentsResult] = await Promise.all([
+  const [portfolioResult, likesResult, commentsResult, sharesResult] = await Promise.all([
     pool.query("SELECT content FROM portfolio_content WHERE id = 'current'"),
     pool.query("SELECT project_id, created_at FROM project_likes ORDER BY created_at DESC LIMIT 100"),
-    pool.query("SELECT project_id, display_name, message, created_at FROM project_comments ORDER BY created_at DESC LIMIT 100")
+    pool.query("SELECT project_id, display_name, message, created_at FROM project_comments ORDER BY created_at DESC LIMIT 100"),
+    pool.query("SELECT project_id, created_at FROM project_shares ORDER BY created_at DESC LIMIT 100")
   ]);
   const projects = portfolioResult.rows[0]?.content?.work?.projects || [];
   const projectsById = new Map(projects.map((project) => [project.id, project]));
@@ -74,10 +75,31 @@ app.get("/admin/notifications", async (context) => {
       createdAt: comment.created_at
     });
   });
+  sharesResult.rows.forEach((share) => {
+    const project = projectsById.get(share.project_id);
+    if (!project) return;
+    notifications.push({
+      type: "share",
+      projectId: share.project_id,
+      projectTitle: project.title,
+      createdAt: share.created_at
+    });
+  });
   projects.forEach((project) => {
     const createdAt = Date.parse(project.createdAt || "");
     if (!Number.isFinite(createdAt)) return;
     notifications.push({ type: "project", projectId: project.id, projectTitle: project.title, createdAt: new Date(createdAt).toISOString() });
+  });
+  const services = portfolioResult.rows[0]?.content?.services?.items || [];
+  services.forEach((service) => {
+    const createdAt = Date.parse(service.createdAt || "");
+    if (!service.id || !Number.isFinite(createdAt)) return;
+    notifications.push({
+      type: "service",
+      serviceId: service.id,
+      serviceTitle: service.title,
+      createdAt: new Date(createdAt).toISOString()
+    });
   });
 
   notifications.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -182,6 +204,45 @@ app.post("/projects/:projectId/like", async (context) => {
     [projectId, visitorId]
   );
   return context.json({ likeCount: result.rows[0].like_count, liked: result.rows[0].liked });
+});
+
+app.post("/projects/:projectId/share", async (context) => {
+  const projectId = context.req.param("projectId");
+  if (!isValidProjectId(projectId)) {
+    return context.json({ error: "Invalid project." }, 400);
+  }
+  let body;
+  try {
+    body = await context.req.json();
+  } catch {
+    return context.json({ error: "Request body must be valid JSON." }, 400);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return context.json({ error: "Invalid share request." }, 400);
+  }
+  const visitorId = String(body.visitorId || "");
+  if (!isValidVisitorId(visitorId)) {
+    return context.json({ error: "Invalid visitor identifier." }, 400);
+  }
+  if (!(await projectExists(projectId))) {
+    return context.json({ error: "Project not found." }, 404);
+  }
+  const recentShares = await pool.query(
+    `SELECT COUNT(*)::int AS count
+     FROM project_shares
+     WHERE visitor_id = $1 AND created_at > NOW() - INTERVAL '10 minutes'`,
+    [visitorId]
+  );
+  if (recentShares.rows[0].count >= 10) {
+    return context.json({ error: "Please wait a few minutes before sharing again." }, 429);
+  }
+  const result = await pool.query(
+    `INSERT INTO project_shares (project_id, visitor_id)
+     VALUES ($1, $2)
+     RETURNING created_at`,
+    [projectId, visitorId]
+  );
+  return context.json({ createdAt: result.rows[0].created_at }, 201);
 });
 
 app.post("/projects/:projectId/comments", async (context) => {
