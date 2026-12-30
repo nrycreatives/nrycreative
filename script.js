@@ -570,13 +570,15 @@ function updateProjectResults() {
     return createdDelta || Number(a.dataset.originalIndex) - Number(b.dataset.originalIndex);
   });
 
-  const searchTerm = projectSearch ? projectSearch.value.trim().toLocaleLowerCase() : "";
+  const searchTerms = projectSearch
+    ? projectSearch.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
+    : [];
   let visibleCount = 0;
   cards.forEach((card) => {
     projectGrid.append(card);
     const matchesCategory = activeProjectFilter === "all" ||
       card.dataset.categories.split("|").includes(activeProjectFilter);
-    const matchesSearch = !searchTerm || card.dataset.search.includes(searchTerm);
+    const matchesSearch = searchTerms.every((term) => card.dataset.search.includes(term));
     card.hidden = !matchesCategory || !matchesSearch;
     if (!card.hidden) visibleCount += 1;
   });
@@ -657,7 +659,15 @@ function renderProjects(data) {
     card.dataset.year = project.year;
     card.dataset.createdAt = project.createdAt || "";
     card.dataset.title = project.title.toLocaleLowerCase();
-    card.dataset.search = `${project.title} ${project.summary} ${project.categories}`.toLocaleLowerCase();
+    card.dataset.search = [
+      project.title,
+      project.year,
+      project.summary,
+      project.categories,
+      project.headline,
+      project.badge,
+      project.tagline
+    ].filter((value) => value != null).join(" ").toLocaleLowerCase();
     card.dataset.originalIndex = String(index);
     card.append(makeProjectVisual(project));
     const info = makeElement("div", "project-info");
