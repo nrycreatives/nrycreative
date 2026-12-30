@@ -47,6 +47,13 @@
     </nav>
   </header>
 
+  <div class="project-search-row container" role="search">
+    <label class="project-search" for="project-search">
+      <span aria-hidden="true">⌕</span>
+      <input id="project-search" type="search" placeholder="Search projects…" autocomplete="off">
+    </label>
+  </div>
+
   <main id="main">
     <section class="hero container" aria-labelledby="hero-title">
       <div class="hero-layout">
@@ -75,10 +82,6 @@
         </div>
         <div class="project-toolbar">
           <button class="filter-toggle" id="project-filter-toggle" type="button" aria-controls="project-filters" aria-expanded="true"><span aria-hidden="true">☷</span> Filters</button>
-          <label class="project-search" for="project-search">
-            <span aria-hidden="true">⌕</span>
-            <input id="project-search" type="search" placeholder="Search projects…" autocomplete="off">
-          </label>
           <label class="project-sort-label" for="project-sort">Sort
             <select id="project-sort">
               <option value="newest">Newest</option>
